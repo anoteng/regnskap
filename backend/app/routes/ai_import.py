@@ -95,7 +95,7 @@ def _image_blocks(data: bytes) -> List[dict]:
     return blocks
 
 
-def _prompt(account: Account, text: str, sliced: bool) -> str:
+def _prompt(account: Account, text: str, images: int, sliced: bool) -> str:
     kind = (
         "a credit card" if account.account_type == AccountType.LIABILITY
         else "a bank account"
@@ -107,7 +107,9 @@ as text pasted from the bank's export and/or screenshots of the online or mobile
 Read every transaction row.
 
 Today is {today}. Where a row shows no year, use the most recent year that does not put \
-the date in the future.
+the date in the future. Where it shows only a weekday and a day of the month ("tor. 26"), \
+take the month from a heading if there is one, else the most recent month in which that day \
+falls on that weekday.
 
 For each transaction give:
 - "date": YYYY-MM-DD, the date shown on the row
@@ -126,6 +128,13 @@ Skip headers, balances, sums, available credit and anything that is not a transa
 Give every row exactly once, in the order shown, even when two rows look identical: \
 identical purchases on the same day are real.""",
     ]
+    if images > 1:
+        parts.append(
+            "The screenshots may be taken while scrolling the same list, so the end of one "
+            "can show the same rows as the start of another. Such a row, recognisable by the "
+            "rows around it, is one transaction: give it once. Rows repeated within one "
+            "screenshot are separate transactions."
+        )
     if sliced:
         parts.append(
             "Some images are consecutive slices of one long screenshot, cut with a small "
@@ -320,7 +329,7 @@ async def preview(
                 "role": "user",
                 "content": images + [{
                     "type": "text",
-                    "text": _prompt(account, text, len(images) > len(files)),
+                    "text": _prompt(account, text, len(files), len(images) > len(files)),
                 }],
             }],
         )
