@@ -120,6 +120,11 @@ charged), "in" when money comes in (payment to the card, refund, discount, depos
 - "reserved": true when the row is not yet booked: marked "Reservert", "Reservert \
 transaksjon", "Ikke bokført", "Pending", listed under a reserved/pending heading, or shown \
 without a booking date where booked rows have one. Otherwise false.
+  Screenshots often mark it by look alone, and each bank in its own way: a hatched or \
+diagonally striped background (DNB), a greyed-out or faded row, italic text, a clock icon. \
+A row that looks different from the booked rows around it in one of these ways is reserved \
+even when no label says so; when in doubt, call it reserved, since the bank will send it \
+again once it is booked.
 
 When a row shows an amount in a foreign currency and also in NOK, use the NOK amount.
 When the text has separate columns for money in and money out ("Inn"/"Ut"), the column \
