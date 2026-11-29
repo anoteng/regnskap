@@ -1,6 +1,9 @@
 package eu.privatregnskap.app.data.network
 
 import eu.privatregnskap.app.data.network.dto.AccountResponse
+import eu.privatregnskap.app.data.network.dto.AiImportCommitRequest
+import eu.privatregnskap.app.data.network.dto.AiImportCommitResponse
+import eu.privatregnskap.app.data.network.dto.AiImportPreviewResponse
 import eu.privatregnskap.app.data.network.dto.AiKeyStatusResponse
 import eu.privatregnskap.app.data.network.dto.AiKeyUpdateRequest
 import eu.privatregnskap.app.data.network.dto.AttachmentResponse
@@ -320,6 +323,23 @@ interface ApiService {
         @Part file: MultipartBody.Part,
         @Part("mapping_config") mappingConfig: RequestBody
     ): CsvImportResultResponse
+
+    // ─── AI import ────────────────────────────────────────────────────────────
+
+    @Multipart
+    @POST("ai-import/preview")
+    suspend fun aiImportPreview(
+        @Header("X-Ledger-ID") ledgerId: Int? = null,
+        @Part("bank_account_id") bankAccountId: RequestBody,
+        @Part("text") text: RequestBody,
+        @Part files: List<MultipartBody.Part>
+    ): AiImportPreviewResponse
+
+    @POST("ai-import/commit")
+    suspend fun aiImportCommit(
+        @Header("X-Ledger-ID") ledgerId: Int? = null,
+        @Body body: AiImportCommitRequest
+    ): AiImportCommitResponse
 
     @GET("csv-mappings/")
     suspend fun getCsvMappings(

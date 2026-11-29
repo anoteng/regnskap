@@ -1,6 +1,2 @@
 Nytt i denne versjonen:
-- Banksynk fra telefonen: hent transaksjoner fra SpareBank 1 med din egen nøkkel fra banken. Krever ikke Premium. Finnes under Profil → Bank.
-- Søk i transaksjoner, og trykk på en transaksjon for å se bilaget.
-- Rediger det appen leste av en kvittering før du bokfører.
-- Finner ikke tolkningen en konto for kvitteringen, foreslås den du har brukt for samme leverandør før.
-- Kortfakturaer blir ikke lenger regnet som nye kostnader.
+- Importer med AI: ta skjermbilder av transaksjonene i mobilbanken, eller lim inn rader fra bankens Excel-eksport, og få dem lest inn i posteringskøen. Reserverte transaksjoner hoppes over, og det som allerede er ført blir markert som duplikat. Krever Premium eller egen AI-nøkkel. Finnes under importknappen i posteringskøen.

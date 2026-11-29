@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Card
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CardDefaults
@@ -112,6 +114,7 @@ private fun SourceBadge(source: String?) {
     val (text, containerColor) = when (source) {
         "CSV_IMPORT" -> "CSV" to MaterialTheme.colorScheme.secondaryContainer
         "BANK_SYNC" -> "Bank" to MaterialTheme.colorScheme.tertiaryContainer
+        "AI_IMPORT" -> "AI" to MaterialTheme.colorScheme.primaryContainer
         else -> "Manuell" to MaterialTheme.colorScheme.surfaceVariant
     }
     Surface(
@@ -133,10 +136,12 @@ private fun SourceBadge(source: String?) {
 fun PostingQueueScreen(
     innerPadding: PaddingValues = PaddingValues(),
     onImportCsv: () -> Unit = {},
+    onImportAi: () -> Unit = {},
     refreshKey: Int = 0,
     viewModel: PostingQueueViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var importMenuOpen by remember { mutableStateOf(false) }
 
     // Reload after a CSV import has added transactions to the queue
     LaunchedEffect(refreshKey) {
@@ -173,8 +178,29 @@ fun PostingQueueScreen(
                             Text("Poster $balancedCount")
                         }
                     }
-                    IconButton(onClick = onImportCsv) {
-                        Icon(Icons.Default.UploadFile, contentDescription = "Importer CSV")
+                    Box {
+                        IconButton(onClick = { importMenuOpen = true }) {
+                            Icon(Icons.Default.UploadFile, contentDescription = "Importer")
+                        }
+                        DropdownMenu(
+                            expanded = importMenuOpen,
+                            onDismissRequest = { importMenuOpen = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Fra skjermbilde eller tekst (AI)") },
+                                onClick = {
+                                    importMenuOpen = false
+                                    onImportAi()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Fra CSV-fil") },
+                                onClick = {
+                                    importMenuOpen = false
+                                    onImportCsv()
+                                }
+                            )
+                        }
                     }
                     IconButton(onClick = { viewModel.loadAll() }) {
                         Icon(Icons.Default.Refresh, contentDescription = "Last på nytt")

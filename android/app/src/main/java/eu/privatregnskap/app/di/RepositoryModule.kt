@@ -14,6 +14,8 @@ import eu.privatregnskap.app.data.repository.AttachmentRepository
 import eu.privatregnskap.app.data.repository.AttachmentRepositoryImpl
 import eu.privatregnskap.app.data.repository.BiometricRepository
 import eu.privatregnskap.app.data.repository.BiometricRepositoryImpl
+import eu.privatregnskap.app.data.repository.AiImportRepository
+import eu.privatregnskap.app.data.repository.AiImportRepositoryImpl
 import eu.privatregnskap.app.data.repository.BudgetRepository
 import eu.privatregnskap.app.data.repository.BudgetRepositoryImpl
 import eu.privatregnskap.app.data.repository.CsvImportRepository
@@ -75,4 +77,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindCsvImportRepository(impl: CsvImportRepositoryImpl): CsvImportRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAiImportRepository(impl: AiImportRepositoryImpl): AiImportRepository
 }

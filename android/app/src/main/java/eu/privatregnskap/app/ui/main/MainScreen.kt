@@ -27,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import eu.privatregnskap.app.ui.aiimport.AiImportScreen
 import eu.privatregnskap.app.ui.attachments.AttachmentsScreen
 import eu.privatregnskap.app.ui.banksync.BankSyncScreen
 import eu.privatregnskap.app.ui.budget.BudgetScreen
@@ -54,6 +55,7 @@ private const val SETTLEMENT_ROUTE = "settlement"
 private const val SETTLEMENT_SETUP_ROUTE = "settlement/setup"
 private const val NEW_LEDGER_ROUTE = "ledger/new"
 private const val CSV_IMPORT_ROUTE = "transactions/import-csv"
+private const val AI_IMPORT_ROUTE = "transactions/import-ai"
 private const val TRANSACTION_SEARCH_ROUTE = "transactions/search"
 private const val TRANSACTION_DETAIL_ROUTE = "transactions/detail"
 private const val BANK_SYNC_ROUTE = "bank-sync"
@@ -166,11 +168,22 @@ fun MainScreen(
                 PostingQueueScreen(
                     innerPadding = padding,
                     onImportCsv = { navController.navigate(CSV_IMPORT_ROUTE) { launchSingleTop = true } },
+                    onImportAi = { navController.navigate(AI_IMPORT_ROUTE) { launchSingleTop = true } },
                     refreshKey = queueRefresh
                 )
             }
             composable(CSV_IMPORT_ROUTE) {
                 CsvImportScreen(
+                    innerPadding = padding,
+                    onBack = { navController.popBackStack() },
+                    onImported = {
+                        queueRefresh++
+                        navController.popBackStack()
+                    }
+                )
+            }
+            composable(AI_IMPORT_ROUTE) {
+                AiImportScreen(
                     innerPadding = padding,
                     onBack = { navController.popBackStack() },
                     onImported = {

@@ -14,6 +14,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
@@ -45,6 +46,18 @@ object NetworkModule {
         loggingInterceptor: HttpLoggingInterceptor
     ): OkHttpClient = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)
+        // The model can take half a minute or more to read a batch of
+        // screenshots; everything else keeps OkHttp's short defaults
+        .addInterceptor { chain ->
+            val path = chain.request().url.encodedPath
+            if ("/ai-import/" in path || path.endsWith("/extract")) {
+                chain.withReadTimeout(150, TimeUnit.SECONDS)
+                    .withWriteTimeout(60, TimeUnit.SECONDS)
+                    .proceed(chain.request())
+            } else {
+                chain.proceed(chain.request())
+            }
+        }
         .addInterceptor(unauthorizedInterceptor)
         .addInterceptor(loggingInterceptor)
         .build()

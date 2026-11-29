@@ -37,6 +37,8 @@ internal fun sourceLabel(source: String?): String = when (source) {
     "MANUAL" -> "Manuelt ført"
     "BANK_SYNC" -> "Banksynkronisering"
     "CSV_IMPORT" -> "CSV-import"
+    "AI_IMPORT" -> "AI-import"
+    "API" -> "API"
     null -> "Ukjent kilde"
     else -> source
 }

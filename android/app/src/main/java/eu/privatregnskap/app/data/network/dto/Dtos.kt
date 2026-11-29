@@ -501,3 +501,58 @@ data class PushSyncResponse(
     val duplicates: Int = 0,
     val message: String? = null
 )
+
+// ─── AI import ───────────────────────────────────────────────────────────────
+
+@JsonClass(generateAdapter = true)
+data class AiImportAccount(
+    val number: String,
+    val name: String
+)
+
+@JsonClass(generateAdapter = true)
+data class AiImportMatch(
+    @Json(name = "transaction_id") val transactionId: Int,
+    val date: String,
+    val description: String
+)
+
+/** One row the model read. status: new, duplicate, possible or reserved. */
+@JsonClass(generateAdapter = true)
+data class AiImportRow(
+    val date: String,
+    val description: String,
+    val amount: String,
+    val direction: String,
+    val status: String,
+    val match: AiImportMatch? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class AiImportPreviewResponse(
+    @Json(name = "bank_account_id") val bankAccountId: Int,
+    val account: AiImportAccount,
+    val notes: String? = null,
+    val transactions: List<AiImportRow> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class AiImportCommitRow(
+    val date: String,
+    val description: String,
+    val amount: String,
+    val direction: String,
+    val force: Boolean = false
+)
+
+@JsonClass(generateAdapter = true)
+data class AiImportCommitRequest(
+    @Json(name = "bank_account_id") val bankAccountId: Int,
+    val transactions: List<AiImportCommitRow>
+)
+
+@JsonClass(generateAdapter = true)
+data class AiImportCommitResponse(
+    val imported: Int,
+    val duplicates: Int
+)
