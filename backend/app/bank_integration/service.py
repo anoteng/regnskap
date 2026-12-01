@@ -1102,14 +1102,15 @@ class BankIntegrationService:
 
         self.db.add(journal_entry)
 
-        # Outgoing payment from a bank account: try matching against open
-        # planned transactions (registered invoices awaiting payment)
-        if not is_liability and amount < 0:
+        # Payment on a bank account: try matching against open planned
+        # transactions. An outgoing payment settles an invoice (positive plan),
+        # an incoming one a credit note being refunded (negative plan)
+        if not is_liability and amount != 0:
             self.db.flush()
             find_and_match_for_bank_transaction(
                 self.db,
                 transaction,
-                abs(amount),
+                -amount,
                 bank_connection.ledger_id
             )
 

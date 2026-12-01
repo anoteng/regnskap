@@ -85,6 +85,14 @@ LOAN_MIN_INSTALMENT_MONTHS = 2
 # is no agreement
 LOAN_FALLBACK_MONTHS = 3
 
+# Expense accounts forecast as one post instead of per counterparty. Power is
+# billed by a supplier and a grid company; either can change, and with
+# Norgespris the grid company's bill turns into a refund in winter. Per payee
+# that looks like a bill that stopped plus two irregular newcomers; per account
+# it is one steady monthly cost.
+_POOLED_ACCOUNT_RE = re.compile(r"^\s*(strøm|elektrisitet|nettleie)\b", re.IGNORECASE)
+_POOLED_KEY_PREFIX = "#konto "
+
 ZERO = Decimal("0.00")
 _REFERENCE_RE = re.compile(r"\d[\d/.\-]*")
 _NON_ALPHA_RE = re.compile(r"[^a-zæøåäöüéè ]")
@@ -108,6 +116,18 @@ def normalize_key(description: str) -> str:
     if tokens:
         return " ".join(tokens[:3])
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]", " ", s)).strip()
+
+
+def _pooled_accounts(db: Session, ledger_id: int) -> dict[int, str]:
+    """Expense accounts forecast as a whole, as account id -> account name."""
+    rows = db.query(Account.id, Account.account_name).filter(
+        Account.ledger_id == ledger_id,
+        Account.account_type == AccountType.EXPENSE,
+    ).all()
+    return {
+        account_id: name for account_id, name in rows
+        if name and _POOLED_ACCOUNT_RE.match(name)
+    }
 
 
 def _q(value) -> Decimal:
@@ -483,6 +503,7 @@ def calculate_settlement(
     )
 
     card_ids = _card_account_ids(db, ledger_id)
+    pooled = _pooled_accounts(db, ledger_id)
     agreements = list(getattr(settings, "fixed_payments", []) or [])
     loan_ids, loans = _loan_history(
         db, ledger_id, history_start, effective_as_of, card_ids,
@@ -532,7 +553,11 @@ def calculate_settlement(
                 loan_booked += amount
             continue
 
-        key = normalize_key(description)
+        if account_id in pooled:
+            key = f"{_POOLED_KEY_PREFIX}{account_id}"
+            description = f"{pooled[account_id]} (alle leverandører)"
+        else:
+            key = normalize_key(description)
         month_totals[idx] += amount
         tx_amount_by_key_month[(key, idx)] += amount
 
@@ -595,6 +620,7 @@ def calculate_settlement(
             "description": st.sample_description,
             "last_seen": _month_from_index(past_months[-1]),
             "by_card": st.card_tx_count * 2 > st.tx_count,
+            "pooled": key.startswith(_POOLED_KEY_PREFIX),
         }
 
     # ------------------------------------------------------------------
@@ -612,6 +638,9 @@ def calculate_settlement(
         .all()
     )
     planned_lines = []
+    # Open invoices per pooled account, which a pooled forecast must leave out
+    planned_pooled: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    coverable_lines = []
     card_statement_lines = []
     loan_invoices = []
     for p in open_plans:
@@ -642,6 +671,10 @@ def calculate_settlement(
             loan_invoices.append(line)
         else:
             planned_lines.append(line)
+            if p.suggested_account_id in pooled:
+                planned_pooled[p.suggested_account_id] += _q(p.amount)
+            else:
+                coverable_lines.append(line)
     planned_total = _q(sum((l["amount"] for l in planned_lines), ZERO))
     card_invoiced = _q(sum((l["amount"] for l in card_statement_lines), ZERO))
 
@@ -649,13 +682,32 @@ def calculate_settlement(
     # Recurring bills still expected this month
     # ------------------------------------------------------------------
     recurring_lines = []
-    planned_keys = [normalize_key(l["description"]) for l in planned_lines]
+    # A pooled account's invoices are netted against its own forecast below,
+    # so they must not also knock out an unrelated bill by amount or name
+    planned_keys = [normalize_key(l["description"]) for l in coverable_lines]
     for key, info in recurring_keys.items():
         if month_complete or not info["expected_this_month"]:
             continue
+        if info["pooled"]:
+            # Whatever of the usual monthly total is not yet booked or invoiced.
+            # A refund booked early (Norgespris) leaves more to come, not less
+            account_id = int(key[len(_POOLED_KEY_PREFIX):])
+            booked = tx_amount_by_key_month.get((key, target_idx), ZERO)
+            remaining = _q(info["typical_amount"] - booked - planned_pooled[account_id])
+            if remaining <= 0:
+                continue
+            recurring_lines.append({
+                "key": key,
+                "description": info["description"],
+                "expected_day": info["typical_day"],
+                "amount": remaining,
+                "period_months": info["period_months"],
+                "by_card": info["by_card"],
+            })
+            continue
         if (key, target_idx) in tx_amount_by_key_month:
             continue  # already booked this month
-        if _covered_by_planned(key, info["typical_amount"], planned_lines, planned_keys):
+        if _covered_by_planned(key, info["typical_amount"], coverable_lines, planned_keys):
             continue
         recurring_lines.append({
             "key": key,

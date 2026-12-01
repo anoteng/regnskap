@@ -30,6 +30,7 @@ ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.pdf', '.heic'}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 IMAGE_MAX_PIXELS = 2048           # Resize to max 2048px on longest side
 IMAGE_MAX_BYTES = 2 * 1024 * 1024 # Target max 2 MB stored (well under Anthropic 5 MB base64 limit)
+CREDIT_NOTE_WINDOW_DAYS = 30        # How far after the invoice date a refund is looked for
 
 
 def compress_image(data: bytes, mime_type: str) -> tuple:
@@ -318,9 +319,16 @@ def suggest_match(
     if not purchase_date:
         return []
 
+    # A credit note (negative amount) is paid out "at maturity", often without a
+    # stated due date, so the refund can land weeks after the invoice date
+    is_credit = amount is not None and amount < 0
+
     if is_invoice:
         date_from = purchase_date
         date_to = due_date + timedelta(days=3)
+    elif is_credit:
+        date_from = purchase_date
+        date_to = purchase_date + timedelta(days=CREDIT_NOTE_WINDOW_DAYS)
     else:
         date_from = purchase_date
         date_to = purchase_date + timedelta(days=3)
@@ -347,9 +355,12 @@ def suggest_match(
             total_debit = sum(float(e.debit or 0) for e in tx.journal_entries)
             total_credit = sum(float(e.credit or 0) for e in tx.journal_entries)
             tx_amount = max(total_debit, total_credit)
-            if tx_amount > 0:
-                diff = abs(tx_amount - float(amount))
-                rel = diff / float(amount) if float(amount) != 0 else 1
+            # Journal totals are unsigned; a credit note's refund is just as
+            # large as its (negative) amount, so compare magnitudes
+            target = abs(float(amount))
+            if tx_amount > 0 and target > 0:
+                diff = abs(tx_amount - target)
+                rel = diff / target
                 if diff < 0.01:
                     score += 60
                     reasons.append("Eksakt beløp")
@@ -370,7 +381,12 @@ def suggest_match(
         # Date proximity — for invoices score relative to due_date, else purchase_date
         anchor = due_date if is_invoice else purchase_date
         days_diff = abs((tx.transaction_date - anchor).days)
-        date_score = max(0, 10 - days_diff * 2)   # 10 / 8 / 6 / 4 for day 0/1/2/3
+        if is_credit and not is_invoice:
+            # Refund date is unknown, so the date says nothing; only amount and
+            # payee may put a transaction from the 30-day window on the list
+            date_score = 0
+        else:
+            date_score = max(0, 10 - days_diff * 2)   # 10 / 8 / 6 / 4 for day 0/1/2/3
         score += date_score
 
         if score > 0:

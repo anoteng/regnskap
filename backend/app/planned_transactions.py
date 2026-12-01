@@ -125,7 +125,10 @@ def find_and_match_for_bank_transaction(
     amount_out: Decimal,
     ledger_id: int,
 ) -> Optional[PlannedTransaction]:
-    """Auto-match a freshly imported outgoing bank transaction against open plans.
+    """Auto-match a freshly imported bank transaction against open plans.
+
+    amount_out is what left the account: positive for a payment, negative for
+    money received, so a refunded credit note (negative plan) matches too.
 
     Conservative on purpose: exact amount, transaction date within the payment
     window around the due date, and a single clear winner. Ambiguity leaves the
