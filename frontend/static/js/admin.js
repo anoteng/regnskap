@@ -1,5 +1,5 @@
-import api from './api.js?v=36';
-import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=36';
+import api from './api.js?v=37';
+import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=37';
 
 class AdminManager {
     constructor() {
@@ -240,6 +240,7 @@ class AdminManager {
                         ${user.subscription.is_free_forever ? '<strong style="color: var(--success-color);">✓ Gratis for alltid</strong><br>' : ''}
                         ${user.subscription.discount_percentage > 0 ? `<strong>Rabatt:</strong> ${user.subscription.discount_percentage}%<br>` : ''}
                         ${user.subscription.custom_price ? `<strong>Spesialpris:</strong> ${user.subscription.custom_price} kr/mnd<br>` : ''}
+                        ${user.subscription.extra_storage_mb ? `<strong>Ekstra lagring:</strong> ${user.subscription.extra_storage_mb / 1024} GB<br>` : ''}
                     </div>
                 ` : '<p>Ingen aktivt abonnement</p>'}
 
@@ -255,6 +256,15 @@ class AdminManager {
                     <label>Utløpsdato (blank = ingen utløp)</label>
                     <input type="date" id="edit-subscription-expires"
                         value="${user.subscription && user.subscription.expires_at ? user.subscription.expires_at.split('T')[0] : ''}">
+                    <button type="button" id="edit-subscription-trial" class="btn btn-secondary btn-sm" style="margin-top: 0.5rem;">Prøvemåned fra i dag</button>
+                    <small>Abonnementet slutter å gjelde ved utløpsdatoen, og brukeren faller tilbake til Gratis.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Ekstra lagring for vedlegg (GB)</label>
+                    <input type="number" id="edit-subscription-extra-storage" min="0" step="10"
+                        value="${user.subscription ? (user.subscription.extra_storage_mb || 0) / 1024 : 0}">
+                    <small>Kommer i tillegg til det som følger med nivået. 10 GB koster 20 kr/år.</small>
                 </div>
 
                 <div class="form-group">
@@ -299,6 +309,12 @@ class AdminManager {
             `;
 
             showModal('Rediger bruker', content);
+
+            document.getElementById('edit-subscription-trial')?.addEventListener('click', () => {
+                const end = new Date();
+                end.setMonth(end.getMonth() + 1);
+                document.getElementById('edit-subscription-expires').value = end.toISOString().split('T')[0];
+            });
         } catch (error) {
             showError('Kunne ikke laste brukerdetaljer: ' + error.message);
         }
@@ -334,6 +350,7 @@ class AdminManager {
                 const customPrice = document.getElementById('edit-subscription-custom-price').value || null;
                 const isFreeForever = document.getElementById('edit-subscription-free-forever').checked;
                 const adminNotes = document.getElementById('edit-subscription-notes').value || null;
+                const extraStorageGb = parseFloat(document.getElementById('edit-subscription-extra-storage').value) || 0;
 
                 await api.request(`/admin/users/${userId}/subscription`, {
                     method: 'POST',
@@ -343,7 +360,8 @@ class AdminManager {
                         discount_percentage: discountPercentage,
                         custom_price: customPrice ? parseFloat(customPrice) : null,
                         is_free_forever: isFreeForever,
-                        admin_notes: adminNotes
+                        admin_notes: adminNotes,
+                        extra_storage_mb: Math.round(extraStorageGb * 1024)
                     })
                 });
             }
@@ -420,6 +438,13 @@ class AdminManager {
                 </div>
 
                 <div class="form-group">
+                    <label>Lagring for vedlegg (GB)</label>
+                    <input type="number" id="edit-plan-max-storage" min="0" step="1"
+                        value="${plan.max_storage_mb ? plan.max_storage_mb / 1024 : ''}">
+                    <small>Inkludert lagring per bruker (blank = ubegrenset)</small>
+                </div>
+
+                <div class="form-group">
                     <label>
                         <input type="checkbox" id="edit-plan-active" ${plan.is_active ? 'checked' : ''}>
                         Aktiv plan
@@ -448,6 +473,7 @@ class AdminManager {
             const max_documents = document.getElementById('edit-plan-max-documents').value;
             const max_monthly_uploads = document.getElementById('edit-plan-max-uploads').value;
             const is_active = document.getElementById('edit-plan-active').checked;
+            const max_storage_gb = document.getElementById('edit-plan-max-storage').value;
 
             // Validate features JSON
             try {
@@ -467,7 +493,8 @@ class AdminManager {
                     features,
                     max_documents: max_documents ? parseInt(max_documents) : null,
                     max_monthly_uploads: max_monthly_uploads ? parseInt(max_monthly_uploads) : null,
-                    is_active
+                    is_active,
+                    max_storage_mb: max_storage_gb ? Math.round(parseFloat(max_storage_gb) * 1024) : null
                 })
             });
 

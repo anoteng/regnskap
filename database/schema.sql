@@ -811,6 +811,7 @@ CREATE TABLE `subscription_plans` (
   `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `max_documents` int(11) DEFAULT NULL COMMENT 'Max total documents/receipts (NULL = unlimited)',
   `max_monthly_uploads` int(11) DEFAULT NULL COMMENT 'Max uploads per month (NULL = unlimited)',
+  `max_storage_mb` int(11) DEFAULT NULL COMMENT 'Attachment storage included, NULL = unlimited',
   PRIMARY KEY (`id`),
   UNIQUE KEY `tier` (`tier`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
@@ -935,6 +936,7 @@ CREATE TABLE `user_subscriptions` (
   `cancelled_at` datetime DEFAULT NULL,
   `discount_percentage` decimal(5,2) DEFAULT 0.00,
   `custom_price` decimal(10,2) DEFAULT NULL,
+  `extra_storage_mb` int(11) NOT NULL DEFAULT 0 COMMENT 'Extra attachment storage bought on top of the plan',
   `is_free_forever` tinyint(1) DEFAULT 0,
   `admin_notes` text DEFAULT NULL,
   `created_at` datetime DEFAULT current_timestamp(),

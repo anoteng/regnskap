@@ -1,5 +1,6 @@
-import api from './api.js?v=36';
-import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=36';
+import api from './api.js?v=37';
+import { CONTACT_EMAIL } from './subscription.js?v=37';
+import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=37';
 
 class ReceiptsManager {
     constructor() {
@@ -36,6 +37,12 @@ class ReceiptsManager {
     }
 
     async checkSubscription() {
+        // Own key unlocks AI on any tier; without one, AI is Premium only
+        try {
+            this.aiKeyConfigured = !!(await api.getAiKeyStatus())?.configured;
+        } catch (error) {
+            this.aiKeyConfigured = false;
+        }
         try {
             this.subscription = await api.getMySubscription();
         } catch (error) {
@@ -63,30 +70,33 @@ class ReceiptsManager {
                     Oppgrader for å laste opp og organisere kvitteringer og fakturaer.
                 </p>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;text-align:left;">
-                    <div style="background: var(--bg-secondary); border-radius: 8px; padding: 1.25rem;">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-bottom:1.5rem;text-align:left;">
+                    <div style="background: var(--background); border-radius: 8px; padding: 1.25rem;">
                         <h3 style="margin-bottom: 0.75rem;">Basic</h3>
                         <ul style="list-style: none; padding: 0; margin: 0 0 1rem;">
                             <li style="padding: 0.3rem 0;">&#10003; Last opp kvitteringer og fakturaer</li>
                             <li style="padding: 0.3rem 0;">&#10003; Koble vedlegg til transaksjoner</li>
-                            <li style="padding: 0.3rem 0;">&#10003; Manuell registrering av metadata</li>
+                            <li style="padding: 0.3rem 0;">&#10003; 1 GB lagring</li>
+                            <li style="padding: 0.3rem 0;">&#10003; AI-tolkning med egen nøkkel</li>
                         </ul>
-                        <div style="font-weight: bold;">10 kr/mnd</div>
+                        <div style="font-weight: bold;">10 kr/mnd eller 100 kr/år</div>
                     </div>
-                    <div style="background: var(--bg-secondary); border-radius: 8px; padding: 1.25rem; border: 2px solid var(--color-primary);">
+                    <div style="background: var(--background); border-radius: 8px; padding: 1.25rem; border: 2px solid var(--primary-color);">
                         <h3 style="margin-bottom: 0.75rem;">Premium</h3>
                         <ul style="list-style: none; padding: 0; margin: 0 0 1rem;">
                             <li style="padding: 0.3rem 0;">&#10003; Alt i Basic</li>
-                            <li style="padding: 0.3rem 0;">&#10003; AI-gjenkjenning av beløp, dato og leverandør</li>
-                            <li style="padding: 0.3rem 0;">&#10003; Forslag til regnskapskonto</li>
-                            <li style="padding: 0.3rem 0;">&#10003; Fakturahåndtering med forfallsdato</li>
+                            <li style="padding: 0.3rem 0;">&#10003; 5 GB lagring</li>
+                            <li style="padding: 0.3rem 0;">&#10003; AI-tolkning av vedlegg inkludert</li>
+                            <li style="padding: 0.3rem 0;">&#10003; AI-import fra nett- og mobilbank inkludert</li>
                         </ul>
-                        <div style="font-weight: bold;">25 kr/mnd</div>
+                        <div style="font-weight: bold;">20 kr/mnd eller 200 kr/år</div>
                     </div>
                 </div>
 
                 <p style="color: var(--text-secondary); font-size: 0.875rem;">
-                    Kontakt administrator for &#229; oppgradere.
+                    Betaling med Vipps kommer. Inntil da ordner vi det manuelt: send en e-post til
+                    <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.
+                    Du kan også få prøve Basic eller Premium gratis i en måned.
                 </p>
             </div>
         `;
@@ -201,6 +211,10 @@ class ReceiptsManager {
         return this.subscription && this.subscription.tier === 'PREMIUM';
     }
 
+    get canUseAi() {
+        return this.isPremium || this.aiKeyConfigured;
+    }
+
     renderReceiptCard(receipt) {
         const imageUrl = api.getReceiptImage(receipt.id);
         const isInvoice = receipt.attachment_type === 'INVOICE';
@@ -226,7 +240,7 @@ class ReceiptsManager {
 
         const isPdf = receipt.mime_type === 'application/pdf';
 
-        const aiButton = this.isPremium && !receipt.ai_extracted_vendor
+        const aiButton = this.canUseAi && !receipt.ai_extracted_vendor
             ? `<button class="btn btn-sm btn-secondary" onclick="receiptsManager.extractWithAI(${receipt.id})">
                    AI-gjenkjenning
                </button>`

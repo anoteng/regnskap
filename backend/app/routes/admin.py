@@ -68,6 +68,7 @@ class SubscriptionInfo(BaseModel):
     custom_price: Optional[float]
     is_free_forever: bool
     admin_notes: Optional[str]
+    extra_storage_mb: int = 0
 
     class Config:
         from_attributes = True
@@ -84,6 +85,7 @@ class SubscriptionPlanInfo(BaseModel):
     max_documents: Optional[int]
     max_monthly_uploads: Optional[int]
     is_active: bool
+    max_storage_mb: Optional[int] = None
 
     class Config:
         from_attributes = True
@@ -98,6 +100,7 @@ class UpdateSubscriptionPlanRequest(BaseModel):
     max_documents: Optional[int] = None
     max_monthly_uploads: Optional[int] = None
     is_active: Optional[bool] = None
+    max_storage_mb: Optional[int] = None
 
 
 class UpdateUserRequest(BaseModel):
@@ -118,6 +121,8 @@ class UpdateSubscriptionRequest(BaseModel):
     custom_price: Optional[float] = None
     is_free_forever: Optional[bool] = False
     admin_notes: Optional[str] = None
+    # Extra attachment storage; left out, the current subscription's is kept
+    extra_storage_mb: Optional[int] = None
 
 
 # ============================================
@@ -219,7 +224,8 @@ def get_user(
             discount_percentage=float(subscription.discount_percentage),
             custom_price=float(subscription.custom_price) if subscription.custom_price else None,
             is_free_forever=subscription.is_free_forever,
-            admin_notes=subscription.admin_notes
+            admin_notes=subscription.admin_notes,
+            extra_storage_mb=subscription.extra_storage_mb or 0,
         )
 
     return UserDetail(
@@ -316,7 +322,8 @@ def list_subscription_plans(
             features=plan.features,
             max_documents=plan.max_documents,
             max_monthly_uploads=plan.max_monthly_uploads,
-            is_active=plan.is_active
+            is_active=plan.is_active,
+            max_storage_mb=plan.max_storage_mb,
         )
         for plan in plans
     ]
@@ -354,6 +361,8 @@ def update_subscription_plan(
         plan.max_monthly_uploads = data.max_monthly_uploads
     if data.is_active is not None:
         plan.is_active = data.is_active
+    if data.max_storage_mb is not None:
+        plan.max_storage_mb = data.max_storage_mb
 
     db.commit()
     db.refresh(plan)
@@ -398,7 +407,11 @@ def create_or_update_subscription(
         discount_percentage=data.discount_percentage or 0,
         custom_price=data.custom_price,
         is_free_forever=data.is_free_forever or False,
-        admin_notes=data.admin_notes
+        admin_notes=data.admin_notes,
+        extra_storage_mb=(
+            data.extra_storage_mb if data.extra_storage_mb is not None
+            else (existing.extra_storage_mb if existing else 0)
+        ),
     )
 
     db.add(subscription)

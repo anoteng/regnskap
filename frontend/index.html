@@ -24,11 +24,11 @@
             </nav>
 
             <section class="landing-hero">
-                <h1>Privatregnskap.eu</h1>
-                <p class="landing-subtitle">Enkel og oversiktlig bokføring for privatpersoner og familier</p>
+                <p class="landing-eyebrow">Privatregnskap.eu</p>
+                <h1>Ordentlig regnskap for privatøkonomien</h1>
                 <p class="landing-description">
-                    Hold orden på økonomien med dobbelt bokføring, budsjett og rapporter.
-                    Gratis å bruke i beta.
+                    Dobbelt bokføring, budsjett og månedsavregning for deg og husholdningen.
+                    Gratis å bruke. Du betaler bare hvis du vil ha vedlegg eller AI uten egen nøkkel.
                 </p>
                 <div class="landing-cta">
                     <button id="hero-register-btn" class="btn btn-primary btn-large">Kom i gang gratis</button>
@@ -37,74 +37,143 @@
             </section>
 
             <section class="landing-features">
-                <h2>Alt du trenger for privatøkonomien</h2>
                 <div class="features-grid">
                     <div class="feature-card">
-                        <div class="feature-icon">📊</div>
                         <h3>Dobbelt bokføring</h3>
-                        <p>Korrekt regnskap med debet og kredit. Automatisk balansekontroll.</p>
+                        <p>Debet og kredit med egen kontoplan. Balansen kontrolleres automatisk.</p>
                     </div>
                     <div class="feature-card">
-                        <div class="feature-icon">📋</div>
-                        <h3>Budsjett</h3>
-                        <p>Sett opp budsjett og følg med på forbruk mot plan.</p>
+                        <h3>Budsjett og rapporter</h3>
+                        <p>Resultat, balanse og budsjettoppfølging, med drilldown til hver postering.</p>
                     </div>
                     <div class="feature-card">
-                        <div class="feature-icon">📈</div>
-                        <h3>Rapporter</h3>
-                        <p>Resultatregnskap, balanse og budsjettoppfølging med drilldown.</p>
+                        <h3>Månedsavregning</h3>
+                        <p>Hvor mye hver skal sette inn på felleskontoen, regnet ut fra faste regninger, lån og vanlig forbruk.</p>
                     </div>
                     <div class="feature-card">
-                        <div class="feature-icon">📎</div>
-                        <h3>Vedlegg</h3>
-                        <p>Last opp kvitteringer fra mobil og koble dem til transaksjoner.</p>
-                    </div>
-                    <div class="feature-card">
-                        <div class="feature-icon">🏦</div>
-                        <h3>Banksynkronisering</h3>
-                        <p>Hent transaksjoner fra SpareBank 1 med Android-appen, gratis. Andre banker med Premium.</p>
-                    </div>
-                    <div class="feature-card">
-                        <div class="feature-icon">👨‍👩‍👧‍👦</div>
                         <h3>Delt regnskap</h3>
-                        <p>Del regnskapet med familie eller samboer.</p>
+                        <p>Del regnskapet med samboer eller familie, med lese- eller skrivetilgang.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>Import fra banken</h3>
+                        <p>SpareBank 1 synkes fra Android-appen. Andre banker importeres fra CSV, eller med AI fra skjermbilder.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>Vedlegg</h3>
+                        <p>Ta bilde av kvitteringen eller del fakturaen fra e-posten. Den kobles til transaksjonen når den kommer.</p>
                     </div>
                 </div>
             </section>
 
-            <section class="landing-pricing">
-                <h2>Enkel prising</h2>
-                <p class="landing-pricing-subtitle">Start gratis. Oppgrader kun hvis du trenger det.</p>
-                <div class="pricing-grid">
-                    <div class="pricing-card">
-                        <h3>Gratis</h3>
-                        <div class="pricing-price">0 kr</div>
-                        <ul class="pricing-features">
-                            <li>Ubegrenset regnskap</li>
-                            <li>Ubegrenset transaksjoner</li>
-                            <li>Budsjett og rapporter</li>
-                            <li>Delt tilgang</li>
-                            <li>CSV-import</li>
-                            <li>Banksynk fra SpareBank 1 via Android-appen</li>
-                        </ul>
+            <section class="landing-pricing" id="priser">
+                <h2>Priser</h2>
+                <p class="landing-pricing-subtitle">Regnskapet er gratis. Basic og Premium gjelder vedlegg og AI.</p>
+
+                <div class="pricing-table-wrap">
+                    <table class="pricing-table">
+                        <thead>
+                            <tr>
+                                <th scope="col"><span class="visually-hidden">Funksjon</span></th>
+                                <th scope="col"><span class="plan-name">Gratis</span><span class="plan-price">0 kr</span></th>
+                                <th scope="col" class="plan-highlight"><span class="plan-name">Basic</span><span class="plan-price">10 kr/mnd</span><span class="plan-yearly">100 kr/år</span></th>
+                                <th scope="col"><span class="plan-name">Premium</span><span class="plan-price">20 kr/mnd</span><span class="plan-yearly">200 kr/år</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row">Regnskap, budsjett, rapporter og avregning</th>
+                                <td><span class="yes" aria-label="Ja">✓</span></td>
+                                <td class="plan-highlight"><span class="yes" aria-label="Ja">✓</span></td>
+                                <td><span class="yes" aria-label="Ja">✓</span></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Delt tilgang og import fra CSV</th>
+                                <td><span class="yes" aria-label="Ja">✓</span></td>
+                                <td class="plan-highlight"><span class="yes" aria-label="Ja">✓</span></td>
+                                <td><span class="yes" aria-label="Ja">✓</span></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Banksynk fra SpareBank 1
+                                    <button type="button" class="readmore" aria-expanded="false" aria-controls="rm-sb1">Les mer</button></th>
+                                <td><span class="yes" aria-label="Ja">✓</span><small>Android-appen</small></td>
+                                <td class="plan-highlight"><span class="yes" aria-label="Ja">✓</span><small>Android-appen</small></td>
+                                <td><span class="yes" aria-label="Ja">✓</span><small>Android-appen</small></td>
+                            </tr>
+                            <tr id="rm-sb1" class="readmore-row" hidden>
+                                <td colspan="4">
+                                    Android-appen henter transaksjoner fra SpareBank 1 med din egen nøkkel fra banken, og legger dem
+                                    i posteringskøen der du fører motposten. Banken tillater ikke at nøkkelen gis videre, så den blir
+                                    liggende kryptert på telefonen og sendes aldri til oss. Gjelder SpareBank 1 Østlandet, Sør-Norge,
+                                    SMN og Østfold Akershus. En løsning for å kjøre synken fra PC kommer snart.
+                                    Andre banker deler ikke data med oss; der importerer du fra CSV eller med AI.
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">AI-import fra nett- og mobilbank
+                                    <button type="button" class="readmore" aria-expanded="false" aria-controls="rm-aiimport">Les mer</button></th>
+                                <td><small>Egen nøkkel</small></td>
+                                <td class="plan-highlight"><small>Egen nøkkel</small></td>
+                                <td><span class="yes" aria-label="Ja">✓</span><small>Inkludert</small></td>
+                            </tr>
+                            <tr id="rm-aiimport" class="readmore-row" hidden>
+                                <td colspan="4">
+                                    For kontoer banken ikke lar oss hente automatisk, som mange kredittkort: ta skjermbilder av
+                                    transaksjonslisten i nett- eller mobilbanken, eller lim inn rader fra bankens Excel-eksport.
+                                    AI leser dato, tekst og beløp. Reserverte transaksjoner hoppes over, og det som allerede er
+                                    ført markeres som duplikat. Ingenting lagres før du har sett over listen.
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Vedlegg
+                                    <button type="button" class="readmore" aria-expanded="false" aria-controls="rm-attach">Les mer</button></th>
+                                <td><span class="no" aria-label="Nei">–</span></td>
+                                <td class="plan-highlight"><span class="yes" aria-label="Ja">✓</span><small>1 GB</small></td>
+                                <td><span class="yes" aria-label="Ja">✓</span><small>5 GB</small></td>
+                            </tr>
+                            <tr id="rm-attach" class="readmore-row" hidden>
+                                <td colspan="4">
+                                    Ta bilde av kvitteringen i appen, del en PDF fra e-posten, eller last opp på nettsiden.
+                                    Vedlegget venter til transaksjonen kommer fra banken, og du får forslag til treff på beløp og
+                                    dato. Bilder komprimeres, så en kvittering tar typisk rundt 150 kB: 1 GB holder til flere
+                                    tusen. Ved 80 % får du beskjed. Er plassen full, stopper ny opplasting, men alt du har lagret
+                                    er fortsatt tilgjengelig. 10 GB ekstra koster 20 kr/år.
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">AI-tolkning av vedlegg
+                                    <button type="button" class="readmore" aria-expanded="false" aria-controls="rm-aiattach">Les mer</button></th>
+                                <td><span class="no" aria-label="Nei">–</span></td>
+                                <td class="plan-highlight"><small>Egen nøkkel</small></td>
+                                <td><span class="yes" aria-label="Ja">✓</span><small>Inkludert</small></td>
+                            </tr>
+                            <tr id="rm-aiattach" class="readmore-row" hidden>
+                                <td colspan="4">
+                                    AI leser leverandør, beløp, dato og forfall fra kvitteringen eller fakturaen, og foreslår konto
+                                    fra din egen kontoplan. Beskrivelsene du har skrevet på kontoene brukes som rettesnor.
+                                    Fakturaer med forfall blir planlagte betalinger som avregningen regner med. Du ser over og
+                                    retter før noe bokføres.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pricing-notes">
+                    <div>
+                        <h3>Egen nøkkel</h3>
+                        <p>
+                            En API-nøkkel fra Anthropic (console.anthropic.com) legges inn under innstillinger. Den lagres
+                            kryptert og vises aldri igjen, og Anthropic fakturerer bruken direkte til deg. Et vanlig
+                            Claude-abonnement gir ikke en slik nøkkel.
+                        </p>
                     </div>
-                    <div class="pricing-card pricing-card-highlight">
-                        <h3>Basic</h3>
-                        <div class="pricing-price"><s>10 kr<span>/mnd</span></s></div>
-                        <div class="pricing-yearly">Gratis i beta</div>
-                        <ul class="pricing-features">
-                            <li>Alt i Gratis</li>
-                            <li>Vedleggshåndtering</li>
-                        </ul>
-                    </div>
-                    <div class="pricing-card">
-                        <h3>Premium</h3>
-                        <div class="pricing-yearly">Kommer snart</div>
-                        <ul class="pricing-features">
-                            <li>Alt i Basic</li>
-                            <li>Automatisk banksynk fra alle banker</li>
-                            <li>Duplikatdeteksjon</li>
-                        </ul>
+                    <div>
+                        <h3>Betaling og prøvemåned</h3>
+                        <p>
+                            Betaling med Vipps kommer. Inntil da ordner vi det manuelt: send en e-post til
+                            <a href="mailto:privacy@privatregnskap.eu?subject=Abonnement%20p%C3%A5%20Privatregnskap.eu">privacy@privatregnskap.eu</a>.
+                            Vil du prøve Basic eller Premium først, får du en måned gratis. Si fra i samme e-post.
+                        </p>
                     </div>
                 </div>
             </section>
@@ -112,6 +181,7 @@
             <footer class="landing-footer">
                 <a href="/terms.html">Vilkår for bruk</a>
                 <a href="/privacy.html">Personvern</a>
+                <a href="mailto:privacy@privatregnskap.eu">Kontakt</a>
             </footer>
         </div>
 
@@ -338,7 +408,7 @@
                         <h2 style="margin-top: 0;">Banksynk fra telefonen (SpareBank 1)</h2>
                         <p>
                             Android-appen kan hente transaksjoner fra SpareBank 1 med din egen nøkkel fra banken,
-                            og legge dem i posteringskøen her. Det krever ikke Premium.
+                            og legge dem i posteringskøen her. Det er gratis på alle nivåer.
                         </p>
                         <p>
                             Banken gir nøkkelen til deg personlig og tillater ikke at den gis videre. Derfor henter
@@ -469,6 +539,8 @@
                 <div id="ledger-settings-view" class="content-view" style="display: none;">
                     <h1>Regnskapsinnstillinger</h1>
 
+                    <div id="subscription-card" class="card"></div>
+
                     <div class="card">
                         <h2>Passkeys (Biometrisk innlogging)</h2>
                         <p>Bruk fingeravtrykk, Face ID, eller PIN for å logge inn uten passord.</p>
@@ -513,9 +585,11 @@
 
                     <div class="card">
                         <h2>AI-gjenkjenning</h2>
-                        <p class="subtitle">Les beløp, dato og leverandør automatisk fra vedlegg.
-                        Legger du inn din egen API-nøkkel fra Anthropic, kjører gjenkjenningen på
-                        din konto og du trenger ikke Premium. Nøkkelen lagres kryptert og vises aldri igjen.</p>
+                        <p class="subtitle">AI leser beløp, dato og leverandør fra vedlegg, og tolker skjermbilder
+                        og innlimte rader fra nett- og mobilbanken. Det er inkludert i Premium. På andre nivåer kan du
+                        legge inn en API-nøkkel fra Anthropic (console.anthropic.com); da kjører AI på din konto og
+                        Anthropic fakturerer bruken direkte. Et vanlig Claude-abonnement (Pro) gir ikke en slik nøkkel.
+                        Nøkkelen lagres kryptert og vises aldri igjen.</p>
                         <div id="ai-key-status" class="subtitle"></div>
                         <div class="form-group">
                             <label for="ai-key-input">API-nøkkel</label>
@@ -660,6 +734,6 @@
     </div>
 
     <script src="/static/js/passkey.js?v=7"></script>
-    <script type="module" src="/static/js/main.js?v=36"></script>
+    <script type="module" src="/static/js/main.js?v=37"></script>
 </body>
 </html>

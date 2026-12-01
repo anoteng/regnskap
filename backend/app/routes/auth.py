@@ -7,10 +7,10 @@ import secrets
 from backend.database import get_db
 from backend.config import get_settings
 from backend.email import send_password_reset_email
-from ..models import User, PasswordResetToken, WebAuthnCredential, UserSubscription, SubscriptionStatus, Ledger, LedgerMember, LedgerRole
+from ..models import User, PasswordResetToken, WebAuthnCredential, UserSubscription, SubscriptionStatus, SubscriptionPlan, Ledger, LedgerMember, LedgerRole
 from ..schemas import Token, RefreshRequest, UserCreate, User as UserSchema, PasswordResetRequest, PasswordResetComplete, PasswordResetResponse, AiKeyStatus, AiKeyUpdate
 from ..bank_integration.encryption import TokenEncryption
-from ..subscriptions import personal_ai_key
+from ..subscriptions import active_subscription, personal_ai_key, storage_status
 from ..auth import authenticate_user, create_access_token, create_refresh_token, verify_refresh_token, revoke_refresh_token, get_password_hash, get_current_active_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -178,14 +178,32 @@ async def get_my_subscription(
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    """Get current user's subscription info"""
-    subscription = db.query(UserSubscription).filter(
-        UserSubscription.user_id == current_user.id,
-        UserSubscription.status == SubscriptionStatus.ACTIVE
-    ).first()
+    """Current subscription, attachment storage and the plans on offer."""
+    subscription = active_subscription(current_user, db)
+    plans = db.query(SubscriptionPlan).filter(
+        SubscriptionPlan.is_active == True  # noqa: E712
+    ).order_by(SubscriptionPlan.price_monthly).all()
+
+    common = {
+        "storage": storage_status(current_user, db),
+        # Enable Banking runs in development mode, reaching only the owner's accounts
+        "bank_integration": bool(current_user.is_admin),
+        "plans": [
+            {
+                "tier": p.tier.value,
+                "name": p.name,
+                "description": p.description,
+                "price_monthly": float(p.price_monthly),
+                "price_yearly": float(p.price_yearly) if p.price_yearly is not None else None,
+                "features": p.features,
+                "max_storage_mb": p.max_storage_mb,
+            }
+            for p in plans
+        ],
+    }
 
     if not subscription:
-        return {"tier": "FREE", "plan_name": "Gratis", "has_subscription": False}
+        return {"tier": "FREE", "plan_name": "Gratis", "has_subscription": False, **common}
 
     plan = subscription.plan
     return {
@@ -195,6 +213,10 @@ async def get_my_subscription(
         "price_monthly": float(plan.price_monthly),
         "price_yearly": float(plan.price_yearly) if plan.price_yearly else None,
         "features": plan.features,
+        "expires_at": subscription.expires_at.isoformat() if subscription.expires_at else None,
+        "is_free_forever": bool(subscription.is_free_forever),
+        "extra_storage_mb": subscription.extra_storage_mb or 0,
+        **common,
     }
 
 

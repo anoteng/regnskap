@@ -1,7 +1,8 @@
-import api from './api.js?v=36';
-import settlementManager from './settlement.js?v=36';
-import aiKeyManager from './ai-key.js?v=36';
-import apiTokensManager from './api-tokens.js?v=36';
+import api from './api.js?v=37';
+import settlementManager from './settlement.js?v=37';
+import aiKeyManager from './ai-key.js?v=37';
+import subscriptionManager from './subscription.js?v=37';
+import apiTokensManager from './api-tokens.js?v=37';
 
 class LedgerManager {
     constructor() {
@@ -120,6 +121,7 @@ class LedgerManager {
 
         // Personal AI key card
         aiKeyManager.load();
+        subscriptionManager.load();
 
         // Personal API keys card
         apiTokensManager.load();

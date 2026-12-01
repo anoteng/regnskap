@@ -1,5 +1,5 @@
-import api from './api.js?v=36';
-import { formatCurrency, formatDate, showError, showSuccess } from './utils.js?v=36';
+import api from './api.js?v=37';
+import { formatCurrency, formatDate, showError, showSuccess } from './utils.js?v=37';
 
 function currentMonth() {
     const d = new Date();

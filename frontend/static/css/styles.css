@@ -53,27 +53,31 @@ body {
 
 .landing-hero {
     text-align: center;
-    padding: 5rem 2rem 4rem;
-    max-width: 700px;
+    padding: 5rem 1.5rem 3rem;
+    max-width: 720px;
     margin: 0 auto;
 }
 
-.landing-hero h1 {
-    font-size: 2.75rem;
+.landing-eyebrow {
     color: var(--primary-color);
-    margin-bottom: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.75rem;
 }
 
-.landing-subtitle {
-    font-size: 1.25rem;
+.landing-hero h1 {
+    font-size: 2.6rem;
+    line-height: 1.2;
     color: var(--text-primary);
     margin-bottom: 1rem;
+    text-wrap: balance;
 }
 
 .landing-description {
     color: var(--text-secondary);
-    margin-bottom: 2rem;
-    font-size: 1.05rem;
+    margin: 0 auto 2rem;
+    font-size: 1.1rem;
+    max-width: 560px;
 }
 
 .landing-cta {
@@ -86,36 +90,27 @@ body {
 .landing-features {
     max-width: 1000px;
     margin: 0 auto;
-    padding: 3rem 2rem;
-}
-
-.landing-features h2 {
-    text-align: center;
-    margin-bottom: 2rem;
-    font-size: 1.75rem;
+    padding: 2rem 1.5rem 3rem;
 }
 
 .features-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1px;
+    background: var(--border-color);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    overflow: hidden;
 }
 
 .feature-card {
     background: var(--surface);
     padding: 1.5rem;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-}
-
-.feature-icon {
-    font-size: 2rem;
-    margin-bottom: 0.75rem;
 }
 
 .feature-card h3 {
-    margin-bottom: 0.5rem;
-    font-size: 1.1rem;
+    margin-bottom: 0.4rem;
+    font-size: 1.05rem;
 }
 
 .feature-card p {
@@ -126,7 +121,7 @@ body {
 .landing-pricing {
     max-width: 900px;
     margin: 0 auto;
-    padding: 3rem 2rem 4rem;
+    padding: 3rem 1.5rem 4rem;
 }
 
 .landing-pricing h2 {
@@ -141,60 +136,134 @@ body {
     margin-bottom: 2rem;
 }
 
-.pricing-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1.5rem;
-}
-
-.pricing-card {
+.pricing-table-wrap {
+    overflow-x: auto;
     background: var(--surface);
-    padding: 2rem;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-    text-align: center;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
 }
 
-.pricing-card-highlight {
-    border: 2px solid var(--primary-color);
-    position: relative;
-}
-
-.pricing-card h3 {
-    font-size: 1.25rem;
-    margin-bottom: 0.75rem;
-}
-
-.pricing-price {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--primary-color);
-    margin-bottom: 0.25rem;
-}
-
-.pricing-price span {
-    font-size: 1rem;
-    font-weight: 400;
-    color: var(--text-secondary);
-}
-
-.pricing-yearly {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    margin-bottom: 1rem;
-}
-
-.pricing-features {
-    list-style: none;
-    text-align: left;
-    padding: 0;
-    margin-top: 1rem;
-}
-
-.pricing-features li {
-    padding: 0.4rem 0;
-    border-top: 1px solid var(--border-color);
+.pricing-table {
+    width: 100%;
+    border-collapse: collapse;
     font-size: 0.95rem;
+}
+
+.pricing-table th,
+.pricing-table td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: top;
+}
+
+.pricing-table tbody tr:last-child th,
+.pricing-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.pricing-table thead th {
+    text-align: center;
+    font-weight: 400;
+    vertical-align: bottom;
+    padding-top: 1.25rem;
+}
+
+.pricing-table tbody th {
+    text-align: left;
+    font-weight: 500;
+}
+
+.pricing-table tbody td {
+    text-align: center;
+    width: 22%;
+}
+
+.plan-name {
+    display: block;
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.plan-price {
+    display: block;
+    color: var(--primary-color);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.plan-yearly {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+.pricing-table .plan-highlight {
+    background: color-mix(in srgb, var(--primary-color) 6%, transparent);
+}
+
+.pricing-table .yes {
+    color: var(--success-color);
+    font-weight: 700;
+}
+
+.pricing-table .no {
+    color: var(--text-secondary);
+}
+
+.pricing-table td small {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.pricing-table .readmore {
+    display: block;
+    margin-top: 0.2rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--primary-color);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 400;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.pricing-table .readmore-row td {
+    text-align: left;
+    width: auto;
+    color: var(--text-secondary);
+    background: var(--background);
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.pricing-notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+.pricing-notes h3 {
+    font-size: 1rem;
+    margin-bottom: 0.4rem;
+}
+
+.pricing-notes p {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 .landing-footer {
@@ -217,11 +286,45 @@ body {
 }
 
 @media (max-width: 600px) {
-    .landing-hero h1 { font-size: 2rem; }
-    .landing-hero { padding: 3rem 1.5rem 2rem; }
+    .landing-nav { padding: 0.75rem 1rem; }
+    .landing-hero h1 { font-size: 1.9rem; }
+    .landing-hero { padding: 3rem 1rem 2rem; }
+    .landing-features, .landing-pricing { padding-left: 1rem; padding-right: 1rem; }
     .features-grid { grid-template-columns: 1fr; }
-    .pricing-grid { grid-template-columns: 1fr; }
+    .pricing-table { font-size: 0.85rem; }
+    .pricing-table th, .pricing-table td { padding: 0.7rem 0.5rem; }
+    .pricing-table tbody th { min-width: 8.5rem; }
 }
+
+/* Subscription card in the ledger settings */
+.storage-meter { margin: 1rem 0; }
+.storage-meter-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9rem;
+    margin-bottom: 0.35rem;
+}
+.storage-meter-bar {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--border-color);
+    overflow: hidden;
+}
+.storage-meter-bar > div {
+    height: 100%;
+    background: var(--primary-color);
+}
+.storage-meter.warning .storage-meter-bar > div { background: var(--warning-color); }
+.storage-meter.full .storage-meter-bar > div { background: var(--danger-color); }
+.storage-meter-note { font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.35rem; }
+.subscription-plans { width: 100%; border-collapse: collapse; margin: 1rem 0 0.5rem; font-size: 0.9rem; }
+.subscription-plans th, .subscription-plans td {
+    text-align: left;
+    padding: 0.45rem 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+.subscription-plans tr.current td { font-weight: 600; }
 
 .auth-container {
     max-width: 400px;

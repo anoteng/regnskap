@@ -13,7 +13,7 @@ from backend.database import get_db
 from ..models import Account, AccountType, Receipt, User, Ledger, Transaction, JournalEntry, ReceiptStatus, AttachmentType, UserSubscription, SubscriptionPlan, SubscriptionTier, UserMonthlyUsage, SubscriptionStatus
 from ..schemas import Receipt as ReceiptSchema, ReceiptCreate, Transaction as TransactionSchema
 from ..auth import get_current_active_user, get_current_ledger, get_user_from_query_token, get_ledger_from_query
-from ..subscriptions import resolve_ai_api_key
+from ..subscriptions import active_subscription, resolve_ai_api_key, storage_status
 from ..planned_transactions import (
     sync_planned_from_receipt,
     mark_planned_matched,
@@ -76,15 +76,15 @@ def compress_image(data: bytes, mime_type: str) -> tuple:
 
 def check_subscription_limits(user: User, ledger: Ledger, db: Session):
     """Check if user can upload based on subscription limits"""
-    subscription = db.query(UserSubscription).filter(
-        UserSubscription.user_id == user.id,
-        UserSubscription.status == SubscriptionStatus.ACTIVE
-    ).first()
+    subscription = active_subscription(user, db)
 
     if not subscription or subscription.plan.tier == SubscriptionTier.FREE:
         raise HTTPException(
             status_code=403,
-            detail="Vedleggsfunksjonen krever Basic-abonnement eller høyere. Oppgrader for 10 kr/mnd."
+            detail=(
+                "Vedlegg krever Basic (10 kr/mnd) eller Premium. "
+                "Se Abonnement i innstillingene."
+            )
         )
 
     plan = subscription.plan
@@ -113,6 +113,26 @@ def check_subscription_limits(user: User, ledger: Ledger, db: Session):
                 status_code=403,
                 detail=f"Du har nådd månedens grense på {plan.max_monthly_uploads} opplastinger for {plan.name}-abonnementet. Oppgrader for ubegrenset opplasting."
             )
+
+
+def check_storage(user: User, db: Session, new_bytes: int, replacing_bytes: int = 0):
+    """Refuse an upload that would take the user past their storage limit.
+
+    Files already stored stay readable; only new data is stopped.
+    """
+    storage = storage_status(user, db)
+    limit = storage["limit_bytes"]
+    if limit is None:
+        return
+    if storage["used_bytes"] - replacing_bytes + new_bytes > limit:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"Lagringsplassen for vedlegg er full ({limit // (1024 * 1024 * 1024)} GB). "
+                "Vedleggene dine er fortsatt tilgjengelige. Du kan kjøpe 10 GB ekstra "
+                "for 20 kr/år, se Abonnement i innstillingene."
+            )
+        )
 
 
 def increment_monthly_usage(user: User, db: Session):
@@ -202,6 +222,8 @@ async def upload_receipt(
     if content_type.startswith('image/') and content_type != 'image/heic':
         contents, content_type = compress_image(contents, content_type)
         file_size = len(contents)
+
+    check_storage(current_user, db, file_size)
 
     receipt = Receipt(
         ledger_id=current_ledger.id,
@@ -853,6 +875,9 @@ async def rotate_receipt(
     if content_type.startswith('image/') and content_type != 'image/heic':
         contents, content_type = compress_image(contents, content_type)
         file_size = len(contents)
+
+    if receipt.uploaded_by == current_user.id:
+        check_storage(current_user, db, file_size, replacing_bytes=receipt.file_size or 0)
 
     receipt.file_data = contents
     receipt.file_size = file_size

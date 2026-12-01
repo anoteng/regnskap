@@ -1,16 +1,16 @@
-import auth from './auth.js?v=36';
-import api from './api.js?v=36';
-import ledgerManager from './ledgers.js?v=36';
-import transactionsManager from './transactions.js?v=36';
-import bankAccountsManager from './bank-accounts.js?v=36';
-import postingQueueManager from './posting-queue.js?v=36';
-import receiptsManager from './receipts.js?v=36';
-import reportsManager from './reports.js?v=36';
-import bankConnectionsManager from './bank-connections.js?v=36';
-import adminManager from './admin.js?v=36';
-import settlementManager from './settlement.js?v=36';
-import fireManager from './fire.js?v=36';
-import { formatCurrency, formatDate, getTodayDate, getFirstDayOfMonth, getLastDayOfMonth, showModal, closeModal, showError, showSuccess } from './utils.js?v=36';
+import auth from './auth.js?v=37';
+import api from './api.js?v=37';
+import ledgerManager from './ledgers.js?v=37';
+import transactionsManager from './transactions.js?v=37';
+import bankAccountsManager from './bank-accounts.js?v=37';
+import postingQueueManager from './posting-queue.js?v=37';
+import receiptsManager from './receipts.js?v=37';
+import reportsManager from './reports.js?v=37';
+import bankConnectionsManager from './bank-connections.js?v=37';
+import adminManager from './admin.js?v=37';
+import settlementManager from './settlement.js?v=37';
+import fireManager from './fire.js?v=37';
+import { formatCurrency, formatDate, getTodayDate, getFirstDayOfMonth, getLastDayOfMonth, showModal, closeModal, showError, showSuccess } from './utils.js?v=37';
 
 // Make auth available globally for passkey management
 window.auth = auth;
@@ -61,6 +61,17 @@ class App {
         document.getElementById('hero-login-btn').onclick = () => showAuth(false);
         document.getElementById('landing-register-btn').onclick = () => showAuth(true);
         document.getElementById('hero-register-btn').onclick = () => showAuth(true);
+
+        // "Les mer" in the price table opens the explanation row under it
+        document.querySelectorAll('.pricing-table .readmore').forEach(btn => {
+            btn.onclick = () => {
+                const row = document.getElementById(btn.getAttribute('aria-controls'));
+                const open = btn.getAttribute('aria-expanded') === 'true';
+                btn.setAttribute('aria-expanded', String(!open));
+                btn.textContent = open ? 'Les mer' : 'Skjul';
+                if (row) row.hidden = open;
+            };
+        });
     }
 
     showAuthView() {

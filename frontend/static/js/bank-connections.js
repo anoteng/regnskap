@@ -1,5 +1,5 @@
-import api from './api.js?v=36';
-import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=36';
+import api from './api.js?v=37';
+import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=37';
 
 class BankConnectionsManager {
     constructor() {
@@ -11,17 +11,17 @@ class BankConnectionsManager {
 
     async init() {
         try {
-            // Fetching on the server through Enable Banking requires Premium.
-            // Connections filled from the user's own phone do not, so the list
-            // is shown to everyone.
+            // Fetching on the server through Enable Banking is limited to the
+            // accounts its development mode reaches. Connections filled from
+            // the user's own phone are open to all, so the list is shown to everyone.
             const sub = await api.request('/auth/me/subscription');
-            const isPremium = sub?.tier === 'PREMIUM';
+            const canConnect = !!sub?.bank_integration;
 
             await this.loadBankAccounts();
-            if (isPremium) await this.loadProviders();
+            if (canConnect) await this.loadProviders();
             await this.loadConnections();
 
-            if (!isPremium) {
+            if (!canConnect) {
                 this.showUpgradeInfo();
                 return;
             }
@@ -53,13 +53,15 @@ class BankConnectionsManager {
         if (!container) return;
         container.innerHTML = `
             <div class="card" style="margin-top: 2rem; padding: 1.5rem;">
-                <h3 style="margin-top: 0;">Automatisk banksynk for alle banker (Premium)</h3>
+                <h3 style="margin-top: 0;">Andre banker enn SpareBank 1</h3>
                 <p style="color: #666;">
-                    Med Premium henter tjeneren transaksjoner fra banken din via Enable Banking,
-                    uten at du trenger egen nøkkel eller telefonen.
+                    Automatisk banksynk er foreløpig bare tilgjengelig for SpareBank 1, fra Android-appen
+                    (se under). En løsning for å kjøre synken fra PC kommer snart.
                 </p>
-                <p style="margin-bottom: 0; color: #92400e; font-size: 0.9rem;">
-                    Premium er ikke åpent for nye abonnenter ennå.
+                <p style="margin-bottom: 0; color: #666;">
+                    For andre banker: importer transaksjoner fra bankens CSV-fil, eller bruk
+                    <strong>Importer med AI</strong> under Transaksjoner og lim inn rader fra
+                    Excel-eksporten eller last opp skjermbilder fra nett- og mobilbanken.
                 </p>
             </div>
         `;

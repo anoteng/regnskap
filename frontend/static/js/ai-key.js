@@ -1,5 +1,5 @@
-import api from './api.js?v=36';
-import { showError, showSuccess } from './utils.js?v=36';
+import api from './api.js?v=37';
+import { showError, showSuccess } from './utils.js?v=37';
 
 class AiKeyManager {
     constructor() {
@@ -30,7 +30,7 @@ class AiKeyManager {
             statusEl.textContent = `Egen nøkkel er lagret (slutter på ${status.hint}). AI-gjenkjenning kjører på din konto.`;
             deleteBtn.style.display = '';
         } else {
-            statusEl.textContent = 'Ingen egen nøkkel. AI-gjenkjenning krever Premium-abonnement.';
+            statusEl.textContent = 'Ingen egen nøkkel. Uten nøkkel krever AI Premium-abonnement.';
             deleteBtn.style.display = 'none';
         }
         document.getElementById('ai-key-input').value = '';

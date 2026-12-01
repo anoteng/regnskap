@@ -1,5 +1,5 @@
-import api from './api.js?v=36';
-import { showModal, closeModal, showError, showSuccess } from './utils.js?v=36';
+import api from './api.js?v=37';
+import { showModal, closeModal, showError, showSuccess } from './utils.js?v=37';
 
 class BankAccountsManager {
     constructor() {

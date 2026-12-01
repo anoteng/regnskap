@@ -534,6 +534,7 @@ class SubscriptionPlan(Base):
     features = Column(Text)  # JSON string of features
     max_documents = Column(Integer, nullable=True)  # NULL = unlimited
     max_monthly_uploads = Column(Integer, nullable=True)  # NULL = unlimited
+    max_storage_mb = Column(Integer, nullable=True)  # Attachment storage, NULL = unlimited
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -557,6 +558,7 @@ class UserSubscription(Base):
     # Pricing overrides
     discount_percentage = Column(DECIMAL(5, 2), default=0)  # 0-100
     custom_price = Column(DECIMAL(10, 2), nullable=True)  # Override price if set
+    extra_storage_mb = Column(Integer, nullable=False, default=0)  # Bought on top of the plan
     is_free_forever = Column(Boolean, default=False)  # Free access permanently
 
     # Notes
