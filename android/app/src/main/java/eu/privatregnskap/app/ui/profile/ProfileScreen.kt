@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,6 +22,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricPrompt
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.CardMembership
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -42,6 +45,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -71,6 +75,7 @@ import androidx.credentials.exceptions.CreateCredentialException
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.privatregnskap.app.data.network.dto.PasskeyCredentialResponse
+import eu.privatregnskap.app.data.network.dto.SubscriptionResponse
 import eu.privatregnskap.app.ui.auth.AuthViewModel
 import kotlinx.coroutines.launch
 
@@ -93,7 +98,13 @@ fun ProfileScreen(
     var aiKeyInput by remember { mutableStateOf("") }
     var showLedgerPicker by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { profileViewModel.loadAiKeyStatus() }
+    val subscription by profileViewModel.subscription.collectAsStateWithLifecycle()
+    var showSubscriptionDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        profileViewModel.loadAiKeyStatus()
+        profileViewModel.loadSubscription()
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -167,6 +178,35 @@ fun ProfileScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
+                Text("Abonnement", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(4.dp))
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    ListItem(
+                        headlineContent = { Text(subscription?.planName ?: "Laster…") },
+                        supportingContent = {
+                            Column {
+                                subscription?.let { Text(subscriptionSummary(it)) }
+                                val storage = subscription?.storage
+                                val limit = storage?.limitBytes
+                                if (storage != null && limit != null && limit > 0) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    LinearProgressIndicator(
+                                        progress = { (storage.usedBytes.toFloat() / limit).coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = when {
+                                            storage.full -> MaterialTheme.colorScheme.error
+                                            storage.warning -> MaterialTheme.colorScheme.tertiary
+                                            else -> MaterialTheme.colorScheme.primary
+                                        }
+                                    )
+                                }
+                            }
+                        },
+                        leadingContent = { Icon(Icons.Default.CardMembership, contentDescription = null) },
+                        modifier = Modifier.clickable { showSubscriptionDialog = true }
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 Text("Bank", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(4.dp))
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -191,7 +231,7 @@ fun ProfileScreen(
                                     if (it.configured)
                                         "Lagret (slutter på ${it.hint}). Gjenkjenning kjører på din konto."
                                     else
-                                        "Ingen egen nøkkel. Krever Premium-abonnement."
+                                        "Ingen egen nøkkel. Uten nøkkel krever AI Premium."
                                 } ?: "Laster…"
                             )
                         },
@@ -358,8 +398,9 @@ fun ProfileScreen(
             text = {
                 Column {
                     Text(
-                        "Lim inn en API-nøkkel fra Anthropic. Da kjører AI-gjenkjenning på " +
-                            "din egen konto, og du trenger ikke Premium. Nøkkelen lagres kryptert " +
+                        "Lim inn en API-nøkkel fra Anthropic (console.anthropic.com). Da kjører AI " +
+                            "på din egen konto, og Anthropic fakturerer bruken direkte. Et vanlig " +
+                            "Claude-abonnement gir ikke en slik nøkkel. Nøkkelen lagres kryptert " +
                             "og vises aldri igjen.",
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -398,6 +439,49 @@ fun ProfileScreen(
                     }
                     TextButton(onClick = { showAiKeyDialog = false }) { Text("Avbryt") }
                 }
+            }
+        )
+    }
+
+    if (showSubscriptionDialog) {
+        AlertDialog(
+            onDismissRequest = { showSubscriptionDialog = false },
+            title = { Text("Abonnement") },
+            text = {
+                Column {
+                    subscription?.plans?.forEach { plan ->
+                        Text(
+                            "${plan.name}: ${planPrice(plan.priceMonthly, plan.priceYearly)}" +
+                                (plan.maxStorageMb?.let { ", ${it / 1024} GB lagring" } ?: ""),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        plan.description?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    Text(
+                        "Mer lagring: 10 GB for 20 kr/år.\n\n" +
+                            "Betaling med Vipps kommer. Inntil da ordner vi oppgradering manuelt " +
+                            "på e-post til $CONTACT_EMAIL. Vil du prøve Basic eller Premium " +
+                            "gratis i en måned først, skriv det i e-posten.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSubscriptionDialog = false
+                    val intent = Intent(
+                        Intent.ACTION_SENDTO,
+                        Uri.parse("mailto:$CONTACT_EMAIL?subject=" + Uri.encode("Abonnement på Privatregnskap.eu"))
+                    )
+                    runCatching { context.startActivity(intent) }
+                        .onFailure { scope.launch { snackbarHostState.showSnackbar("Fant ingen e-postapp. Skriv til $CONTACT_EMAIL") } }
+                }) { Text("Send e-post") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSubscriptionDialog = false }) { Text("Lukk") }
             }
         )
     }
@@ -531,4 +615,39 @@ private fun PasskeyItem(
             }
         )
     }
+}
+
+/** Until Vipps is in place, upgrades and trial months are handled by email */
+private const val CONTACT_EMAIL = "privacy@privatregnskap.eu"
+
+private fun formatBytes(bytes: Long): String {
+    val nb = java.util.Locale.forLanguageTag("nb-NO")
+    val gb = bytes / (1024.0 * 1024 * 1024)
+    if (gb >= 1) return String.format(nb, "%.1f GB", gb)
+    val mb = bytes / (1024.0 * 1024)
+    return if (mb < 10) String.format(nb, "%.1f MB", mb) else String.format(nb, "%.0f MB", mb)
+}
+
+private fun planPrice(monthly: Double, yearly: Double?): String {
+    if (monthly <= 0.0) return "0 kr"
+    val perYear = yearly?.let { " eller ${it.toInt()} kr/år" } ?: ""
+    return "${monthly.toInt()} kr/mnd$perYear"
+}
+
+private fun subscriptionSummary(sub: SubscriptionResponse): String {
+    val parts = mutableListOf<String>()
+    when {
+        sub.isFreeForever -> parts += "Gratis for alltid"
+        sub.expiresAt != null -> parts += "Gjelder til ${eu.privatregnskap.app.ui.transactions.formatDate(sub.expiresAt)}"
+    }
+    val storage = sub.storage
+    val limit = storage?.limitBytes
+    when {
+        storage == null -> {}
+        storage.full -> parts += "Lagringsplassen er full (${formatBytes(limit ?: 0)}). Trykk for mer plass."
+        limit != null -> parts += "Vedlegg: ${formatBytes(storage.usedBytes)} av ${formatBytes(limit)}"
+        storage.usedBytes > 0 -> parts += "Vedlegg: ${formatBytes(storage.usedBytes)}"
+    }
+    if (sub.tier != "PREMIUM") parts += "Trykk for priser og oppgradering"
+    return parts.joinToString("\n")
 }

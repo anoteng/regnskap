@@ -1,5 +1,6 @@
 package eu.privatregnskap.app.data.network
 
+import eu.privatregnskap.app.data.network.dto.SubscriptionResponse
 import eu.privatregnskap.app.data.network.dto.AccountResponse
 import eu.privatregnskap.app.data.network.dto.AiImportCommitRequest
 import eu.privatregnskap.app.data.network.dto.AiImportCommitResponse
@@ -291,6 +292,9 @@ interface ApiService {
     ): SettlementSettingsResponse
 
     // ─── Personal AI key ──────────────────────────────────────────────────────
+
+    @GET("auth/me/subscription")
+    suspend fun getMySubscription(): SubscriptionResponse
 
     @GET("auth/me/ai-key")
     suspend fun getAiKeyStatus(): AiKeyStatusResponse

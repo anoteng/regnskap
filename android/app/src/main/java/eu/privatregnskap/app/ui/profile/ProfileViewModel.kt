@@ -13,6 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import eu.privatregnskap.app.data.network.dto.AiKeyStatusResponse
 import eu.privatregnskap.app.data.network.dto.AiKeyUpdateRequest
 import eu.privatregnskap.app.data.network.dto.PasskeyCredentialResponse
+import eu.privatregnskap.app.data.network.dto.SubscriptionResponse
 import eu.privatregnskap.app.data.preferences.NotificationPreferences
 import eu.privatregnskap.app.data.network.ApiService
 import eu.privatregnskap.app.data.repository.LedgerSelectionRepository
@@ -44,6 +45,15 @@ class ProfileViewModel @Inject constructor(
 
     private val _aiKeyStatus = MutableStateFlow<AiKeyStatusResponse?>(null)
     val aiKeyStatus: StateFlow<AiKeyStatusResponse?> = _aiKeyStatus.asStateFlow()
+
+    private val _subscription = MutableStateFlow<SubscriptionResponse?>(null)
+    val subscription: StateFlow<SubscriptionResponse?> = _subscription.asStateFlow()
+
+    fun loadSubscription() {
+        viewModelScope.launch {
+            _subscription.value = runCatching { apiService.getMySubscription() }.getOrNull()
+        }
+    }
 
     fun loadAiKeyStatus() {
         viewModelScope.launch {

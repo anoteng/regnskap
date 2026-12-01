@@ -1,2 +1,3 @@
 Nytt i denne versjonen:
-- Importer med AI: ta skjermbilder av transaksjonene i mobilbanken, eller lim inn rader fra bankens Excel-eksport, og få dem lest inn i posteringskøen. Reserverte transaksjoner hoppes over, og det som allerede er ført blir markert som duplikat. Krever Premium eller egen AI-nøkkel. Finnes under importknappen i posteringskøen.
+- Abonnement under Profil: se nivået ditt, hvor mye lagring vedleggene bruker, og priser. Send e-post derfra for å oppgradere eller prøve Basic eller Premium gratis i en måned.
+- Strøm forutsies samlet i månedsavregningen, så leverandørbytte og Norgespris-refusjon fra nettselskapet regnes riktig.

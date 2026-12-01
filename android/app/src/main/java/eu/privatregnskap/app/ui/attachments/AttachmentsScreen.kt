@@ -1155,7 +1155,9 @@ private fun SubscriptionRequiredMessage() {
                 style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Basic: kvitteringer og fakturaer\nPremium: + AI-gjenkjenning av beløp og dato",
+                "Basic, 10 kr/mnd: vedlegg med 1 GB lagring, AI med egen nøkkel\n" +
+                    "Premium, 20 kr/mnd: 5 GB lagring og AI inkludert\n\n" +
+                    "Se Abonnement under Profil for å oppgradere eller prøve en måned gratis.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

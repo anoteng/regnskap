@@ -556,3 +556,31 @@ data class AiImportCommitResponse(
     val imported: Int,
     val duplicates: Int
 )
+
+@JsonClass(generateAdapter = true)
+data class SubscriptionStorage(
+    @Json(name = "used_bytes") val usedBytes: Long = 0,
+    @Json(name = "limit_bytes") val limitBytes: Long? = null,
+    val warning: Boolean = false,
+    val full: Boolean = false
+)
+
+@JsonClass(generateAdapter = true)
+data class SubscriptionPlanDto(
+    val tier: String,
+    val name: String,
+    val description: String? = null,
+    @Json(name = "price_monthly") val priceMonthly: Double = 0.0,
+    @Json(name = "price_yearly") val priceYearly: Double? = null,
+    @Json(name = "max_storage_mb") val maxStorageMb: Int? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class SubscriptionResponse(
+    val tier: String,
+    @Json(name = "plan_name") val planName: String,
+    @Json(name = "expires_at") val expiresAt: String? = null,
+    @Json(name = "is_free_forever") val isFreeForever: Boolean = false,
+    val storage: SubscriptionStorage? = null,
+    val plans: List<SubscriptionPlanDto> = emptyList()
+)

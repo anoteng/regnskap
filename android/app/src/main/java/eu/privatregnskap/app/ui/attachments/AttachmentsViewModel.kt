@@ -267,7 +267,7 @@ class AttachmentsViewModel @Inject constructor(
                         _uiState.value = _uiState.value.copy(isUploading = false)
                         _message.emit(
                             if (e.message?.contains("403") == true)
-                                "Vedlegg krever Basic- eller Premium-abonnement"
+                                "Opplastingen ble avvist: vedlegg krever Basic eller Premium, og plassen kan være full. Se Abonnement under Profil."
                             else "Opplasting feilet: ${e.message}"
                         )
                     }
@@ -369,7 +369,7 @@ class AttachmentsViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(extractingId = null)
                     _message.emit(
                         if (e.message?.contains("403") == true)
-                            "AI-gjenkjenning krever Premium-abonnement"
+                            "AI-gjenkjenning krever Premium, eller egen nøkkel under Profil"
                         else "AI-gjenkjenning feilet: ${e.message}"
                     )
                 }

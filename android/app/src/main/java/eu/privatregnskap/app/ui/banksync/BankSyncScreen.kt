@@ -217,7 +217,7 @@ private fun ClientKeysStep(idle: Boolean, viewModel: BankSyncViewModel) {
 
     Text(
         text = "Appen kan hente transaksjoner fra SpareBank 1 med din egen nøkkel fra banken, " +
-            "og legge dem i posteringskøen. Det krever ikke Premium.",
+            "og legge dem i posteringskøen. Det er gratis på alle nivåer.",
         style = MaterialTheme.typography.bodyMedium
     )
     SectionTitle("Slik setter du det opp")
