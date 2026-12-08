@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#2563eb">
     <title>Privatregnskap.eu - Personlig Bokføring</title>
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="/static/css/styles.css?v=9">
+    <link rel="stylesheet" href="/static/css/styles.css?v=10">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" defer></script>
 </head>
@@ -61,6 +61,18 @@
                     <div class="feature-card">
                         <h3>Vedlegg</h3>
                         <p>Ta bilde av kvitteringen eller del fakturaen fra e-posten. Den kobles til transaksjonen når den kommer.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>Fakturaer</h3>
+                        <p>Kontonummer, KID og beløp leses fra fakturaen og kopieres rett inn i nettbanken, kontrollert mot kontrollsifferet.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>Investeringer</h3>
+                        <p>Fond, aksjesparekonto og pensjon til markedsverdi. Ta et skjermbilde i Kron eller Nordnet, så oppdaterer AI verdiene.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>Økonomisk uavhengighet</h3>
+                        <p>Se når formuen kan bære utgiftene dine, med lån som tar slutt, pensjon og formuesskatt regnet inn.</p>
                     </div>
                 </div>
             </section>
@@ -151,7 +163,23 @@
                                     AI leser leverandør, beløp, dato og forfall fra kvitteringen eller fakturaen, og foreslår konto
                                     fra din egen kontoplan. Beskrivelsene du har skrevet på kontoene brukes som rettesnor.
                                     Fakturaer med forfall blir planlagte betalinger som avregningen regner med. Du ser over og
-                                    retter før noe bokføres.
+                                    retter før noe bokføres. På fakturaer leses også kontonummer og KID, klare til å kopieres
+                                    inn i nettbanken.
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">AI-oppdatering av investeringer
+                                    <button type="button" class="readmore" aria-expanded="false" aria-controls="rm-invest">Les mer</button></th>
+                                <td><small>Egen nøkkel</small></td>
+                                <td class="plan-highlight"><small>Egen nøkkel</small></td>
+                                <td><span class="yes" aria-label="Ja">✓</span><small>Inkludert</small></td>
+                            </tr>
+                            <tr id="rm-invest" class="readmore-row" hidden>
+                                <td colspan="4">
+                                    Ta skjermbilder av kontooversikten i Kron, Nordnet eller en annen app i Android-appen. AI leser
+                                    verdien på hver konto, og du kobler dem til kontoene i regnskapet én gang; neste gang er alt
+                                    koblet. Verdiendringen bokføres per konto, slik at formue og økonomisk uavhengighet alltid
+                                    regnes med dagens verdier. Verdier kan også føres inn for hånd på nettsiden, gratis.
                                 </td>
                             </tr>
                         </tbody>
