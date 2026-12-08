@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import eu.privatregnskap.app.ui.aiimport.AiImportScreen
+import eu.privatregnskap.app.ui.marketvalues.MarketValuesScreen
 import eu.privatregnskap.app.ui.attachments.AttachmentsScreen
 import eu.privatregnskap.app.ui.banksync.BankSyncScreen
 import eu.privatregnskap.app.ui.budget.BudgetScreen
@@ -56,6 +57,7 @@ private const val SETTLEMENT_SETUP_ROUTE = "settlement/setup"
 private const val NEW_LEDGER_ROUTE = "ledger/new"
 private const val CSV_IMPORT_ROUTE = "transactions/import-csv"
 private const val AI_IMPORT_ROUTE = "transactions/import-ai"
+private const val MARKET_VALUES_ROUTE = "investments/update"
 private const val TRANSACTION_SEARCH_ROUTE = "transactions/search"
 private const val TRANSACTION_DETAIL_ROUTE = "transactions/detail"
 private const val BANK_SYNC_ROUTE = "bank-sync"
@@ -122,6 +124,7 @@ fun MainScreen(
                     refreshKey = settlementRefresh,
                     onCreateLedger = { navController.navigate(NEW_LEDGER_ROUTE) { launchSingleTop = true } },
                     onOpenSettlement = { navController.navigate(SETTLEMENT_ROUTE) { launchSingleTop = true } },
+                    onUpdateInvestments = { navController.navigate(MARKET_VALUES_ROUTE) { launchSingleTop = true } },
                     onSetUpSettlement = { navController.navigate(SETTLEMENT_SETUP_ROUTE) { launchSingleTop = true } },
                     onSearchTransactions = {
                         navController.navigate(TRANSACTION_SEARCH_ROUTE) { launchSingleTop = true }
@@ -180,6 +183,13 @@ fun MainScreen(
                         queueRefresh++
                         navController.popBackStack()
                     }
+                )
+            }
+            composable(MARKET_VALUES_ROUTE) {
+                MarketValuesScreen(
+                    innerPadding = padding,
+                    onBack = { navController.popBackStack() },
+                    onDone = { navController.popBackStack() }
                 )
             }
             composable(AI_IMPORT_ROUTE) {

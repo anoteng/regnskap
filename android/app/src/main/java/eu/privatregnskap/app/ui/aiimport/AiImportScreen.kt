@@ -137,7 +137,7 @@ fun AiImportScreen(
  * The picked image as bytes the server takes. Screenshots are PNG or JPEG
  * already; anything else (HEIC from the camera) is re-encoded as JPEG.
  */
-private fun readScreenshot(context: Context, uri: Uri, index: Int): Screenshot? = runCatching {
+internal fun readScreenshot(context: Context, uri: Uri, index: Int): Screenshot? = runCatching {
     val resolver = context.contentResolver
     val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
     val mime = resolver.getType(uri)?.lowercase() ?: "image/jpeg"

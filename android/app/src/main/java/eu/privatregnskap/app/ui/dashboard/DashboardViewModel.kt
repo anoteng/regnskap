@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.privatregnskap.app.data.network.dto.SettlementCalculationResponse
 import eu.privatregnskap.app.data.network.dto.TransactionResponse
 import eu.privatregnskap.app.data.repository.LedgerSelectionRepository
+import eu.privatregnskap.app.data.repository.MarketValueRepository
 import eu.privatregnskap.app.data.repository.SettlementRepository
 import eu.privatregnskap.app.data.repository.TransactionRepository
 import eu.privatregnskap.app.ui.auth.UiState
@@ -22,7 +23,8 @@ import javax.inject.Inject
 class DashboardViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val ledgerSelection: LedgerSelectionRepository,
-    private val settlementRepository: SettlementRepository
+    private val settlementRepository: SettlementRepository,
+    private val marketValueRepository: MarketValueRepository
 ) : ViewModel() {
 
     private val _transactionsState = MutableStateFlow<UiState<List<TransactionResponse>>>(UiState.Idle)
@@ -40,7 +42,12 @@ class DashboardViewModel @Inject constructor(
 
     private var currentLedgerId: Int? = null
 
+    /** Whether the user can read investment values off screenshots (AI) */
+    private val _aiAvailable = MutableStateFlow(false)
+    val aiAvailable: StateFlow<Boolean> = _aiAvailable.asStateFlow()
+
     init {
+        viewModelScope.launch { _aiAvailable.value = marketValueRepository.aiAvailable() }
         viewModelScope.launch {
             ledgerSelection.ensureLoaded().onFailure {
                 _transactionsState.value = UiState.Error(it.message ?: "Kunne ikke laste regnskaper")

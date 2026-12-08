@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Refresh
@@ -62,6 +63,7 @@ fun DashboardScreen(
     onCreateLedger: () -> Unit = {},
     onSearchTransactions: () -> Unit = {},
     onOpenTransaction: (Int) -> Unit = {},
+    onUpdateInvestments: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     // Reload when the settlement setup screen has saved something
@@ -69,6 +71,7 @@ fun DashboardScreen(
         if (refreshKey > 0) viewModel.loadTransactions()
     }
     val transactionsState by viewModel.transactionsState.collectAsStateWithLifecycle()
+    val aiAvailable by viewModel.aiAvailable.collectAsStateWithLifecycle()
     val settlementState by viewModel.settlementState.collectAsStateWithLifecycle()
     val ledgerName by viewModel.ledgerName.collectAsStateWithLifecycle()
     var showLedgerPicker by remember { mutableStateOf(false) }
@@ -90,6 +93,14 @@ fun DashboardScreen(
                     }
                 },
                 actions = {
+                    if (aiAvailable) {
+                        IconButton(onClick = onUpdateInvestments) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ShowChart,
+                                contentDescription = "Oppdater investeringer fra skjermbilde"
+                            )
+                        }
+                    }
                     IconButton(onClick = onSearchTransactions) {
                         Icon(Icons.Default.Search, contentDescription = "Søk i transaksjoner")
                     }

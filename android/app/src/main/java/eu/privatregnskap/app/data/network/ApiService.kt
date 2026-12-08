@@ -2,6 +2,9 @@ package eu.privatregnskap.app.data.network
 
 import eu.privatregnskap.app.data.network.dto.SubscriptionResponse
 import eu.privatregnskap.app.data.network.dto.AccountResponse
+import eu.privatregnskap.app.data.network.dto.MarketValueCommitRequest
+import eu.privatregnskap.app.data.network.dto.MarketValueCommitResponse
+import eu.privatregnskap.app.data.network.dto.MarketValuePreviewResponse
 import eu.privatregnskap.app.data.network.dto.OneOffRequest
 import eu.privatregnskap.app.data.network.dto.AiImportCommitRequest
 import eu.privatregnskap.app.data.network.dto.AiImportCommitResponse
@@ -352,6 +355,21 @@ interface ApiService {
         @Header("X-Ledger-ID") ledgerId: Int? = null,
         @Body body: AiImportCommitRequest
     ): AiImportCommitResponse
+
+    // ─── Market values from screenshots ───────────────────────────────────────
+
+    @Multipart
+    @POST("market-values/preview")
+    suspend fun marketValuePreview(
+        @Header("X-Ledger-ID") ledgerId: Int? = null,
+        @Part files: List<MultipartBody.Part>
+    ): MarketValuePreviewResponse
+
+    @POST("market-values/commit")
+    suspend fun marketValueCommit(
+        @Header("X-Ledger-ID") ledgerId: Int? = null,
+        @Body body: MarketValueCommitRequest
+    ): MarketValueCommitResponse
 
     @GET("csv-mappings/")
     suspend fun getCsvMappings(

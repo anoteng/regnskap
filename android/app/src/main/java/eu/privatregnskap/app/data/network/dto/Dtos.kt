@@ -606,3 +606,63 @@ data class SubscriptionResponse(
     val storage: SubscriptionStorage? = null,
     val plans: List<SubscriptionPlanDto> = emptyList()
 )
+
+// ─── Market values from broker screenshots ───────────────────────────────────
+
+/** One account the model read off a screenshot, with the ledger account the server suggests. */
+@JsonClass(generateAdapter = true)
+data class MarketValueRow(
+    val provider: String = "",
+    val name: String,
+    val type: String? = null,
+    val value: String,
+    @Json(name = "account_id") val accountId: Int? = null,
+    /** "remembered", "name" or null */
+    val suggestion: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class MarketValueAccount(
+    val id: Int,
+    val number: String,
+    val name: String,
+    @Json(name = "book_value") val bookValue: String,
+    @Json(name = "last_valued") val lastValued: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class MarketValuePreviewResponse(
+    @Json(name = "as_of") val asOf: String,
+    val notes: String? = null,
+    val rows: List<MarketValueRow> = emptyList(),
+    val accounts: List<MarketValueAccount> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class MarketValueCommitRow(
+    @Json(name = "account_id") val accountId: Int,
+    val value: String,
+    val provider: String,
+    val name: String
+)
+
+@JsonClass(generateAdapter = true)
+data class MarketValueCommitRequest(
+    @Json(name = "as_of") val asOf: String? = null,
+    val rows: List<MarketValueCommitRow>
+)
+
+/** status: updated, unchanged or error */
+@JsonClass(generateAdapter = true)
+data class MarketValueResult(
+    @Json(name = "account_id") val accountId: Int,
+    val status: String,
+    val change: String? = null,
+    val detail: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class MarketValueCommitResponse(
+    @Json(name = "as_of") val asOf: String,
+    val results: List<MarketValueResult> = emptyList()
+)
