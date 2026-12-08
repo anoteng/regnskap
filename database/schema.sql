@@ -646,6 +646,8 @@ CREATE TABLE `receipts` (
   `due_date` date DEFAULT NULL COMMENT 'Due date for invoices',
   `amount` decimal(10,2) DEFAULT NULL,
   `description` text DEFAULT NULL,
+  `payee_account` varchar(20) DEFAULT NULL COMMENT 'Payee account number (11 digits) for paying an invoice',
+  `kid` varchar(25) DEFAULT NULL COMMENT 'Norwegian KID payment reference',
   `status` enum('PENDING','MATCHED','ARCHIVED') DEFAULT 'PENDING',
   `matched_transaction_id` int(11) DEFAULT NULL,
   `matched_at` datetime DEFAULT NULL,

@@ -14,6 +14,7 @@ from ..models import Account, AccountType, Receipt, User, Ledger, Transaction, J
 from ..schemas import Receipt as ReceiptSchema, ReceiptCreate, Transaction as TransactionSchema
 from ..auth import get_current_active_user, get_current_ledger, get_user_from_query_token, get_ledger_from_query
 from ..subscriptions import active_subscription, resolve_ai_api_key, storage_status
+from ..payment_refs import digits_only
 from ..planned_transactions import (
     sync_planned_from_receipt,
     mark_planned_matched,
@@ -575,6 +576,12 @@ def update_receipt(
     receipt.due_date = receipt_update.due_date
     receipt.amount = receipt_update.amount
     receipt.description = receipt_update.description
+    # Older clients do not know these fields; leaving them out keeps them
+    fields = receipt_update.model_fields_set
+    if "payee_account" in fields:
+        receipt.payee_account = digits_only(receipt_update.payee_account)
+    if "kid" in fields:
+        receipt.kid = digits_only(receipt_update.kid)
 
     sync_planned_from_receipt(db, receipt, created_by=current_user.id)
 
@@ -675,6 +682,13 @@ def _extraction_prompt(accounts_text: str) -> str:
         "  aldri større enn summen av delsummene. Tall uten valutasymbol (number eller null)\n"
         "- due_date: forfallsdato i ISO-format YYYY-MM-DD, kun hvis dette er en faktura (string eller null)\n"
         "- is_invoice: true hvis dette er en faktura, false hvis kvittering (boolean)\n"
+        "- payee_account: kontonummeret fakturaen skal betales til, 11 sifre, kun\n"
+        "  sifre uten punktum eller mellomrom. Står ofte merket «Til konto»,\n"
+        "  «Kontonummer» eller «Betales til». Kun for fakturaer; ved AvtaleGiro,\n"
+        "  eFaktura uten kontonummer eller kvittering: null (string eller null)\n"
+        "- kid: KID-nummeret, kun sifre (kan ende på -). Står merket «KID» eller\n"
+        "  «Kundeidentifikasjon». Bruk aldri fakturanummer, kundenummer eller\n"
+        "  ordrenummer som KID; finnes ingen KID, svar null (string eller null)\n"
         "- suggested_account: kontonummeret som passer best fra kontoplanen nedenfor.\n"
         "  Bruk kun et nummer som står i listen; finner du ingen som passer, svar null.\n"
         "  Et vanlig kjøp hører på en kostnadskonto. Balansekontoene er for de få\n"
@@ -826,6 +840,13 @@ async def extract_receipt_ai(
 
         if result.get("is_invoice"):
             receipt.attachment_type = AttachmentType.INVOICE
+
+        # Kept even when the check digit fails: the user sees the warning and
+        # can correct one digit, which beats retyping the whole number
+        if not receipt.payee_account:
+            receipt.payee_account = digits_only(result.get("payee_account"))
+        if not receipt.kid:
+            receipt.kid = digits_only(result.get("kid"))
 
         sync_planned_from_receipt(db, receipt, created_by=current_user.id)
 

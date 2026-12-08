@@ -442,6 +442,9 @@ class ReceiptBase(BaseModel):
     due_date: Optional[date] = None
     amount: Optional[Decimal] = None
     description: Optional[str] = None
+    # Left out by older clients, and then kept as stored
+    payee_account: Optional[str] = None
+    kid: Optional[str] = None
 
 
 class ReceiptCreate(ReceiptBase):
@@ -449,6 +452,9 @@ class ReceiptCreate(ReceiptBase):
 
 
 class Receipt(ReceiptBase):
+    # Check digits: None when the field is empty
+    payee_account_valid: Optional[bool] = None
+    kid_valid: Optional[bool] = None
     id: int
     ledger_id: int
     uploaded_by: int

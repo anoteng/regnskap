@@ -1,6 +1,12 @@
-import api from './api.js?v=38';
-import { CONTACT_EMAIL } from './subscription.js?v=38';
-import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=38';
+import api from './api.js?v=39';
+import { CONTACT_EMAIL } from './subscription.js?v=39';
+import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=39';
+
+function escapeHtml(text) {
+    return String(text ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+}
 
 class ReceiptsManager {
     constructor() {
@@ -185,6 +191,53 @@ class ReceiptsManager {
         return `<div><small style="color:#4b5563;">${statusText}${plan.status === 'CANCELLED' ? '' : account}</small></div>`;
     }
 
+    // Account number, KID and amount, each with a copy button, so an invoice
+    // can be paid in the bank without retyping anything
+    renderPaymentInfo(receipt) {
+        if (receipt.attachment_type !== 'INVOICE') return '';
+        if (!receipt.payee_account && !receipt.kid) return '';
+        const row = (label, shown, copyValue, valid, invalidText) => `
+            <div class="payment-row">
+                <span class="payment-label">${label}</span>
+                <span class="payment-value">${escapeHtml(shown)}</span>
+                <button type="button" class="btn btn-sm btn-secondary payment-copy" data-copy="${escapeHtml(copyValue)}">Kopier</button>
+                ${valid === false ? `<div class="payment-warning">${invalidText}</div>` : ''}
+            </div>`;
+        const account = receipt.payee_account;
+        const shownAccount = account && account.length === 11
+            ? `${account.slice(0, 4)}.${account.slice(4, 6)}.${account.slice(6)}`
+            : account;
+        const amount = receipt.amount != null ? parseFloat(receipt.amount).toFixed(2) : null;
+        return `
+            <div class="payment-info">
+                ${account ? row('Til konto', shownAccount, account, receipt.payee_account_valid,
+                    'Kontrollsifferet stemmer ikke. Sjekk kontonummeret mot fakturaen.') : ''}
+                ${receipt.kid ? row('KID', receipt.kid, receipt.kid, receipt.kid_valid,
+                    'KID-en har feil kontrollsiffer. Sjekk den mot fakturaen.') : ''}
+                ${amount ? row('Beløp', `${amount.replace('.', ',')} kr`, amount.replace('.', ','), null, '') : ''}
+            </div>`;
+    }
+
+    async copyPaymentValue(button) {
+        const value = button.dataset.copy;
+        try {
+            await navigator.clipboard.writeText(value);
+        } catch {
+            // Older browsers and plain http: fall back to a hidden field
+            const field = document.createElement('textarea');
+            field.value = value;
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.appendChild(field);
+            field.select();
+            document.execCommand('copy');
+            field.remove();
+        }
+        const original = button.textContent;
+        button.textContent = 'Kopiert';
+        setTimeout(() => { button.textContent = original; }, 1500);
+    }
+
     renderReceipts() {
         const container = document.getElementById('receipts-list');
 
@@ -205,6 +258,8 @@ class ReceiptsManager {
         `;
 
         container.innerHTML = html;
+        container.querySelectorAll('.payment-copy').forEach(btn =>
+            btn.addEventListener('click', () => this.copyPaymentValue(btn)));
     }
 
     get isPremium() {
@@ -273,6 +328,7 @@ class ReceiptsManager {
                     ${aiError}
                     ${receipt.description ? `<div><small>${receipt.description}</small></div>` : ''}
                     ${this.renderPlanInfo(receipt)}
+                    ${this.renderPaymentInfo(receipt)}
 
                     ${receipt.status === 'MATCHED' ? `
                         <div class="receipt-status">
@@ -718,6 +774,14 @@ class ReceiptsManager {
                     <label>Forfallsdato</label>
                     <input type="date" id="receipt-due-date" value="${receipt.due_date || ''}">
                 </div>
+                <div class="form-group payment-edit-group" style="${isInvoice ? '' : 'display:none'}">
+                    <label>Til konto</label>
+                    <input type="text" id="receipt-payee-account" inputmode="numeric" placeholder="1234.56.78903" value="${escapeHtml(receipt.payee_account || '')}">
+                </div>
+                <div class="form-group payment-edit-group" style="${isInvoice ? '' : 'display:none'}">
+                    <label>KID</label>
+                    <input type="text" id="receipt-kid" inputmode="numeric" value="${escapeHtml(receipt.kid || '')}">
+                </div>
                 <div class="form-group" id="expected-account-group" style="${isInvoice ? '' : 'display:none'}">
                     <label>Forventet motkonto</label>
                     <select id="receipt-expected-account" ${plan?.status === 'MATCHED' ? 'disabled' : ''}>${accountOptions}</select>
@@ -741,6 +805,7 @@ class ReceiptsManager {
             const show = e.target.value === 'INVOICE' ? '' : 'none';
             document.getElementById('due-date-group').style.display = show;
             document.getElementById('expected-account-group').style.display = show;
+            document.querySelectorAll('.payment-edit-group').forEach(g => { g.style.display = show; });
         });
 
         document.getElementById('edit-receipt-form').addEventListener('submit', async (e) => {
@@ -755,6 +820,8 @@ class ReceiptsManager {
         const dueDate = document.getElementById('receipt-due-date').value;
         const amount = document.getElementById('receipt-amount').value;
         const description = document.getElementById('receipt-description').value;
+        const payeeAccount = document.getElementById('receipt-payee-account').value.trim();
+        const kid = document.getElementById('receipt-kid').value.trim();
         const accountSelect = document.getElementById('receipt-expected-account');
         const expectedAccountId = accountSelect && !accountSelect.disabled && accountSelect.value
             ? parseInt(accountSelect.value, 10) : null;
@@ -765,7 +832,9 @@ class ReceiptsManager {
                 receipt_date: receiptDate || null,
                 due_date: attachmentType === 'INVOICE' ? (dueDate || null) : null,
                 amount: amount || null,
-                description: description || null
+                description: description || null,
+                payee_account: attachmentType === 'INVOICE' ? (payeeAccount || null) : null,
+                kid: attachmentType === 'INVOICE' ? (kid || null) : null,
             });
 
             // The plan may have just been created by the update, so re-read before patching

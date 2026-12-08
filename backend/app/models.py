@@ -484,6 +484,9 @@ class Receipt(Base):
     due_date = Column(Date, nullable=True)
     amount = Column(DECIMAL(10, 2), nullable=True)
     description = Column(Text, nullable=True)
+    # What the bank needs to pay an invoice, digits only
+    payee_account = Column(String(20), nullable=True)
+    kid = Column(String(25), nullable=True)
 
     # Matching status
     status = Column(SQLEnum(ReceiptStatus), nullable=False, default=ReceiptStatus.PENDING)
@@ -510,6 +513,16 @@ class Receipt(Base):
     uploader = relationship("User", foreign_keys=[uploaded_by])
     matcher = relationship("User", foreign_keys=[matched_by])
     transaction = relationship("Transaction", foreign_keys=[matched_transaction_id])
+
+    @property
+    def payee_account_valid(self):
+        from .payment_refs import account_is_valid
+        return account_is_valid(self.payee_account) if self.payee_account else None
+
+    @property
+    def kid_valid(self):
+        from .payment_refs import kid_is_valid
+        return kid_is_valid(self.kid) if self.kid else None
 
 
 class SubscriptionTier(str, enum.Enum):

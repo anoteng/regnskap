@@ -1,8 +1,8 @@
-import api from './api.js?v=38';
-import settlementManager from './settlement.js?v=38';
-import aiKeyManager from './ai-key.js?v=38';
-import subscriptionManager from './subscription.js?v=38';
-import apiTokensManager from './api-tokens.js?v=38';
+import api from './api.js?v=39';
+import settlementManager from './settlement.js?v=39';
+import aiKeyManager from './ai-key.js?v=39';
+import subscriptionManager from './subscription.js?v=39';
+import apiTokensManager from './api-tokens.js?v=39';
 
 class LedgerManager {
     constructor() {

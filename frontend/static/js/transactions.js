@@ -1,5 +1,5 @@
-import api from './api.js?v=38';
-import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=38';
+import api from './api.js?v=39';
+import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=39';
 
 function escapeHtml(text) {
     const div = document.createElement('div');

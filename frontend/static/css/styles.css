@@ -1688,3 +1688,35 @@ body {
     border: 1px solid var(--border-color);
     white-space: nowrap;
 }
+
+/* Payment details on an invoice, ready to copy into the bank */
+.payment-info {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-secondary);
+}
+.payment-row {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr auto;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.15rem 0;
+    font-size: 0.85rem;
+}
+.payment-label {
+    color: var(--text-secondary);
+}
+.payment-value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+.payment-copy {
+    padding: 0.1rem 0.5rem;
+}
+.payment-warning {
+    grid-column: 1 / -1;
+    color: #b91c1c;
+    font-size: 0.75rem;
+}
