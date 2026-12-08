@@ -591,6 +591,28 @@ CREATE TABLE `password_reset_tokens` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `market_value_mappings`
+--
+
+DROP TABLE IF EXISTS `market_value_mappings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `market_value_mappings` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ledger_id` int(11) NOT NULL,
+  `provider` varchar(100) NOT NULL DEFAULT '',
+  `external_name` varchar(200) NOT NULL,
+  `account_id` int(11) NOT NULL,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_market_value_mapping` (`ledger_id`,`provider`,`external_name`),
+  KEY `idx_market_value_mapping_account` (`account_id`),
+  CONSTRAINT `market_value_mappings_ibfk_1` FOREIGN KEY (`ledger_id`) REFERENCES `ledgers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `market_value_mappings_ibfk_2` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Which ledger account an account read off a broker screenshot belongs to';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `planned_transactions`
 --
 

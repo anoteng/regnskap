@@ -1093,3 +1093,21 @@ class FireExcludedAccount(Base):
 
     settings = relationship("FireSettings", back_populates="excluded_accounts")
     account = relationship("Account")
+
+
+class MarketValueMapping(Base):
+    """Which ledger account an account read off a broker screenshot belongs to.
+
+    Kron calls the account "Fire", the ledger calls it "1610 Kron ASK Fire".
+    The user links them once; every later screenshot is linked already.
+    """
+    __tablename__ = "market_value_mappings"
+    __table_args__ = (UniqueConstraint("ledger_id", "provider", "external_name", name="uq_market_value_mapping"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    ledger_id = Column(Integer, ForeignKey("ledgers.id"), nullable=False)
+    # Lower-cased, so "Nordnet" and "nordnet" are one key
+    provider = Column(String(100), nullable=False, default="")
+    external_name = Column(String(200), nullable=False)
+    account_id = Column(Integer, ForeignKey("accounts.id"), nullable=False)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
