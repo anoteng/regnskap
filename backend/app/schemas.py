@@ -250,6 +250,12 @@ class TransactionCreate(TransactionBase):
     journal_entries: List[JournalEntryCreate]
     category_ids: List[int] = []
     status: Optional[str] = 'POSTED'
+    # Left out by older clients; the stored flag is kept then
+    is_one_off: Optional[bool] = None
+
+
+class TransactionOneOffUpdate(BaseModel):
+    is_one_off: bool
 
 
 class Transaction(TransactionBase):
@@ -260,6 +266,8 @@ class Transaction(TransactionBase):
     status: str  # DRAFT, POSTED, RECONCILED
     source: Optional[str] = None  # MANUAL, CSV_IMPORT, BANK_SYNC, API, AI_IMPORT
     source_reference: Optional[str] = None  # External transaction ID if from bank sync
+    # Counted when paid, kept out of the forecasts of later months
+    is_one_off: bool = False
     created_at: datetime
     journal_entries: List[JournalEntry] = []
 
@@ -525,6 +533,8 @@ class SettlementSettingsUpdate(BaseModel):
     min_balance: Decimal = Decimal("0")
     members: List[SettlementMemberInput] = []
     excluded_account_ids: List[int] = []
+    # Accounts whose entries are always one-offs; None keeps the stored list
+    one_off_account_ids: Optional[List[int]] = None
     # None keeps the stored agreements, so clients that predate them can
     # still save the rest of the settings
     fixed_payments: Optional[List[SettlementFixedPaymentInput]] = None
@@ -549,6 +559,7 @@ class SettlementSettingsOut(BaseModel):
     min_balance: Decimal = Decimal("0")
     members: List[SettlementMemberOut]
     excluded_account_ids: List[int]
+    one_off_account_ids: List[int] = []
     fixed_payments: List[SettlementFixedPaymentOut] = []
     updated_at: Optional[datetime] = None
 
@@ -568,6 +579,13 @@ class SettlementTotals(BaseModel):
     income_booked: Decimal = Decimal("0")
     # Added to the split: not a cost, but cash that has to leave the account
     debt_principal: Decimal = Decimal("0")
+    # Added to the split: shared money spent on something kept (a car), net
+    # of any loan that paid the seller directly
+    asset_purchases: Decimal = Decimal("0")
+    # One-off expenses: booked this month (inside booked), and the amount kept
+    # out of the months the variable estimate is drawn from
+    one_off_booked: Decimal = Decimal("0")
+    one_off_history: Decimal = Decimal("0")
     forecast_total: Decimal
 
 
@@ -688,6 +706,7 @@ class SettlementCalculation(BaseModel):
     month_complete: bool
     operating_account_id: Optional[int] = None
     excluded_account_ids: List[int]
+    one_off_account_ids: List[int] = []
     carry_from: Optional[date] = None
     totals: SettlementTotals
     planned: List[SettlementPlannedLine]

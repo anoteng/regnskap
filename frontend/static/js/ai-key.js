@@ -1,5 +1,5 @@
-import api from './api.js?v=37';
-import { showError, showSuccess } from './utils.js?v=37';
+import api from './api.js?v=38';
+import { showError, showSuccess } from './utils.js?v=38';
 
 class AiKeyManager {
     constructor() {

@@ -311,14 +311,29 @@ def _side_flows(
     until: date,
     skip: set[int],
     card_ids: set[int],
-) -> tuple[dict[int, Decimal], dict[int, Decimal]]:
-    """Income earned and loan principal repaid, per month index.
+) -> tuple[dict[int, Decimal], dict[int, Decimal], dict[int, Decimal]]:
+    """Income earned, loan principal repaid and assets bought, per month index.
 
-    Both sit outside the expense accounts the forecast is built from, and both
-    change what the members owe: income downwards, principal upwards.
+    All three sit outside the expense accounts the forecast is built from, and
+    all change what the members owe: income downwards, principal and asset
+    purchases upwards.
+
+    An asset bought on credit is only a shared outlay to the extent shared
+    money paid for it. A car bought for 169 000 with a 149 000 loan in the same
+    transaction costs the account 20 000, and the loan raised to pay the
+    dealer is not income either; the financed part is netted out of both.
     """
     income: dict[int, Decimal] = defaultdict(lambda: ZERO)
     principal: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    assets: dict[int, Decimal] = defaultdict(lambda: ZERO)
+
+    # Bank accounts move cash around; only other assets (a car, a house) are
+    # something bought
+    bank_ids = {
+        account_id for (account_id,) in db.query(BankAccount.account_id).filter(
+            BankAccount.ledger_id == ledger_id,
+        )
+    }
 
     # A repayment one member funds out of their own pocket is booked against
     # equity, not against the shared account, so it is not a shared outlay
@@ -340,6 +355,7 @@ def _side_flows(
         db.query(
             Transaction.id,
             Transaction.transaction_date,
+            Transaction.source_reference,
             Account.account_type,
             JournalEntry.account_id,
             JournalEntry.debit,
@@ -352,19 +368,50 @@ def _side_flows(
             Transaction.status.in_(BOOKED_STATUSES),
             Transaction.transaction_date >= since,
             Transaction.transaction_date <= until,
-            Account.account_type.in_((AccountType.REVENUE, AccountType.LIABILITY)),
+            Account.account_type.in_((AccountType.REVENUE, AccountType.LIABILITY, AccountType.ASSET)),
         )
         .all()
     )
-    for tx_id, tx_date, acc_type, account_id, debit, credit in rows:
+    # Per transaction, so a purchase and the loan that financed it can be netted
+    debt_by_tx: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    asset_by_tx: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    tx_month: dict[int, int] = {}
+    for tx_id, tx_date, source_ref, acc_type, account_id, debit, credit in rows:
         if account_id in skip:
             continue
+        # A market value adjustment is a change of opinion, not of cash
+        if source_ref and source_ref.startswith("VR:"):
+            continue
         idx = _month_index(tx_date)
+        net = Decimal(debit or 0) - Decimal(credit or 0)
         if acc_type == AccountType.REVENUE:
-            income[idx] += Decimal(credit or 0) - Decimal(debit or 0)
-        elif account_id not in card_ids and tx_id not in equity_tx:
-            principal[idx] += Decimal(debit or 0) - Decimal(credit or 0)
-    return income, principal
+            income[idx] -= net
+        elif tx_id in equity_tx:
+            continue
+        elif acc_type == AccountType.LIABILITY:
+            if account_id not in card_ids:
+                debt_by_tx[tx_id] += net
+                tx_month[tx_id] = idx
+        elif account_id not in bank_ids:
+            asset_by_tx[tx_id] += net
+            tx_month[tx_id] = idx
+
+    for tx_id, idx in tx_month.items():
+        debt = debt_by_tx.get(tx_id, ZERO)
+        asset = asset_by_tx.get(tx_id, ZERO)
+        if asset > 0 and debt < 0:
+            # Bought on credit: the loan went straight to the seller
+            financed = min(asset, -debt)
+            asset -= financed
+            debt += financed
+        elif asset < 0 and debt > 0:
+            # Sold, and the buyer's money went straight to the lender
+            settled = min(-asset, debt)
+            asset += settled
+            debt -= settled
+        principal[idx] += debt
+        assets[idx] += asset
+    return income, principal, assets
 
 
 def _carry(
@@ -418,12 +465,13 @@ def _carry(
     for tx_date, amount in rows:
         expenses[_month_index(tx_date)] += Decimal(amount or 0)
 
-    income, principal = _side_flows(
+    income, principal, assets = _side_flows(
         db, settings.ledger_id, start, last_end, skip, card_ids,
     )
 
     net_cost = {
         idx: expenses.get(idx, ZERO) - income.get(idx, ZERO) + principal.get(idx, ZERO)
+        + assets.get(idx, ZERO)
         for idx in range(start_idx, target_idx)
     }
 
@@ -470,6 +518,7 @@ def calculate_settlement(
     month_start, month_end = _month_bounds(year, month)
     target_idx = _month_index(month_start)
     excluded_ids = {e.account_id for e in settings.excluded_accounts}
+    one_off_account_ids = {o.account_id for o in getattr(settings, "one_off_accounts", []) or []}
 
     # Effective "today" clamped to the month: before it -> nothing booked yet,
     # after it -> month is complete and there is nothing left to forecast
@@ -489,6 +538,7 @@ def calculate_settlement(
             Transaction.description,
             JournalEntry.account_id,
             (JournalEntry.debit - JournalEntry.credit).label("amount"),
+            Transaction.is_one_off,
         )
         .join(JournalEntry, JournalEntry.transaction_id == Transaction.id)
         .join(Account, Account.id == JournalEntry.account_id)
@@ -536,14 +586,25 @@ def calculate_settlement(
     invoice_amount_by_key_month: dict[tuple[str, int], Decimal] = defaultdict(lambda: ZERO)
     excluded_booked = ZERO
     loan_booked = ZERO
+    # One-offs are a cost in the month they are paid and nowhere else: in
+    # that month they sit in the booked total like anything else, but they
+    # never shape the recurring bills or the typical variable month
+    one_off_booked = ZERO
+    one_off_by_month: dict[int, Decimal] = defaultdict(lambda: ZERO)
     seen_tx_month: set[tuple[str, int]] = set()
 
-    for tx_id, tx_date, description, account_id, amount in rows:
+    for tx_id, tx_date, description, account_id, amount, is_one_off in rows:
         amount = Decimal(amount or 0)
         idx = _month_index(tx_date)
         if account_id in excluded_ids:
             if idx == target_idx:
                 excluded_booked += amount
+            continue
+        if is_one_off or account_id in one_off_account_ids:
+            if idx == target_idx:
+                one_off_booked += amount
+            else:
+                one_off_by_month[idx] += amount
             continue
         # Interest and fees on an instalment belong to the loan, which is
         # forecast from its agreement; kept out of the recurring bills and
@@ -576,7 +637,7 @@ def calculate_settlement(
         if tx_id in matched_tx_ids:
             invoice_amount_by_key_month[(key, idx)] += amount
 
-    booked_total = _q(month_totals.get(target_idx, ZERO) + loan_booked)
+    booked_total = _q(month_totals.get(target_idx, ZERO) + loan_booked + one_off_booked)
 
     # ------------------------------------------------------------------
     # Recurring bills from history (target month excluded from detection)
@@ -744,6 +805,7 @@ def calculate_settlement(
         for m in lookback_months
         if m in month_totals
     ]
+    one_off_history = _q(sum((one_off_by_month.get(m, ZERO) for m in lookback_months), ZERO))
     typical_variable = _q(statistics.median(variable_history)) if variable_history else ZERO
     typical_variable = max(typical_variable, ZERO)
 
@@ -757,12 +819,13 @@ def calculate_settlement(
     # Income and loan principal: outside the expense accounts, inside the split
     # ------------------------------------------------------------------
     deposit_ids = {m.deposit_account_id for m in settings.members if m.deposit_account_id}
-    side_income, side_principal = _side_flows(
+    side_income, side_principal, side_assets = _side_flows(
         db, ledger_id, history_start, month_end,
         excluded_ids | deposit_ids, card_ids,
     )
     income_booked = _q(side_income.get(target_idx, ZERO))
     principal_booked = _q(side_principal.get(target_idx, ZERO))
+    assets_booked = _q(side_assets.get(target_idx, ZERO))
 
     loan_lines = _loan_lines(
         db, agreements, loan_ids, loans, loan_invoices,
@@ -774,7 +837,7 @@ def calculate_settlement(
 
     forecast_total = _q(
         booked_total + planned_total + recurring_total + loan_remaining
-        + variable_remaining - income_booked + principal_booked
+        + variable_remaining - income_booked + principal_booked + assets_booked
     )
 
     carry_by_user, carry_from = _carry(
@@ -868,6 +931,7 @@ def calculate_settlement(
         "month_complete": month_complete,
         "operating_account_id": settings.operating_account_id,
         "excluded_account_ids": sorted(excluded_ids),
+        "one_off_account_ids": sorted(one_off_account_ids),
         "carry_from": carry_from,
         "totals": {
             "booked": booked_total,
@@ -883,6 +947,9 @@ def calculate_settlement(
             "typical_variable_month": typical_variable,
             "income_booked": income_booked,
             "debt_principal": principal_booked,
+            "asset_purchases": assets_booked,
+            "one_off_booked": _q(one_off_booked),
+            "one_off_history": one_off_history,
             "forecast_total": forecast_total,
         },
         "planned": planned_lines,

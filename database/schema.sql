@@ -766,6 +766,23 @@ CREATE TABLE `settlement_members` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `settlement_one_off_accounts`
+--
+
+DROP TABLE IF EXISTS `settlement_one_off_accounts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `settlement_one_off_accounts` (
+  `settings_id` int(11) NOT NULL,
+  `account_id` int(11) NOT NULL,
+  PRIMARY KEY (`settings_id`,`account_id`),
+  KEY `idx_settlement_one_off_account` (`account_id`),
+  CONSTRAINT `settlement_one_off_accounts_ibfk_1` FOREIGN KEY (`settings_id`) REFERENCES `settlement_settings` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `settlement_one_off_accounts_ibfk_2` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `settlement_settings`
 --
 
@@ -879,6 +896,7 @@ CREATE TABLE `transactions` (
   `status` enum('DRAFT','POSTED','RECONCILED') NOT NULL DEFAULT 'POSTED',
   `source` varchar(20) DEFAULT 'MANUAL' COMMENT 'MANUAL, CSV_IMPORT, BANK_SYNC, API, AI_IMPORT',
   `source_reference` varchar(255) DEFAULT NULL COMMENT 'External transaction ID if from bank sync',
+  `is_one_off` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'One-off expense: counted when paid, kept out of forecasts',
   `created_at` timestamp NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `ai_suggested` tinyint(1) DEFAULT 0 COMMENT 'Whether this was AI-suggested',

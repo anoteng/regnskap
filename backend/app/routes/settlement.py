@@ -15,6 +15,7 @@ from ..models import (
     SettlementExcludedAccount,
     SettlementFixedPayment,
     SettlementMember,
+    SettlementOneOffAccount,
     SettlementSettings,
     User,
 )
@@ -33,6 +34,7 @@ def _load_settings(db: Session, ledger_id: int) -> SettlementSettings | None:
         .options(
             joinedload(SettlementSettings.members).joinedload(SettlementMember.user),
             joinedload(SettlementSettings.excluded_accounts),
+            joinedload(SettlementSettings.one_off_accounts),
             joinedload(SettlementSettings.fixed_payments),
         )
         .filter(SettlementSettings.ledger_id == ledger_id)
@@ -74,6 +76,7 @@ def _to_out(ledger_id: int, settings: SettlementSettings | None) -> SettlementSe
             for m in sorted(settings.members, key=lambda m: m.user_id)
         ],
         excluded_account_ids=sorted(e.account_id for e in settings.excluded_accounts),
+        one_off_account_ids=sorted(o.account_id for o in settings.one_off_accounts),
         fixed_payments=[
             {
                 "id": fp.id,
@@ -150,6 +153,13 @@ def update_settlement_settings(
         SettlementExcludedAccount(account_id=account_id)
         for account_id in sorted(set(payload.excluded_account_ids))
     ]
+    if payload.one_off_account_ids is not None:
+        settings.one_off_accounts.clear()
+        db.flush()
+        settings.one_off_accounts = [
+            SettlementOneOffAccount(account_id=account_id)
+            for account_id in sorted(set(payload.one_off_account_ids))
+        ]
     if payload.fixed_payments is not None:
         settings.fixed_payments = [
             SettlementFixedPayment(
@@ -206,7 +216,8 @@ def _validate(db: Session, ledger_id: int, payload: SettlementSettingsUpdate) ->
         if fp.payment_count is not None and fp.payment_count < 1:
             raise HTTPException(status_code=400, detail="Antall terminer må være minst 1")
 
-    account_ids = {payload.operating_account_id} | set(payload.excluded_account_ids) | {
+    one_off_ids = set(payload.one_off_account_ids or [])
+    account_ids = {payload.operating_account_id} | set(payload.excluded_account_ids) | one_off_ids | {
         m.deposit_account_id for m in payload.members
     } | set(loan_accounts) | {fp.paid_from_account_id for fp in fixed}
     account_ids.discard(None)
@@ -226,6 +237,9 @@ def _validate(db: Session, ledger_id: int, payload: SettlementSettingsUpdate) ->
         for account_id in payload.excluded_account_ids:
             if accounts[account_id].account_type != AccountType.EXPENSE:
                 raise HTTPException(status_code=400, detail="Kun kostnadskontoer kan ekskluderes")
+        for account_id in one_off_ids:
+            if accounts[account_id].account_type != AccountType.EXPENSE:
+                raise HTTPException(status_code=400, detail="Kun kostnadskontoer kan regnes som engangsutgifter")
         for fp in fixed:
             if accounts[fp.account_id].account_type != AccountType.LIABILITY:
                 raise HTTPException(status_code=400, detail=f"{fp.name}: lånekontoen må være en gjeldskonto")

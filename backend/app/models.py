@@ -333,6 +333,9 @@ class Transaction(Base):
     status = Column(SQLEnum(TransactionStatus), nullable=False, default=TransactionStatus.POSTED)
     source = Column(SQLEnum(TransactionSource), default=TransactionSource.MANUAL)
     source_reference = Column(String(255), nullable=True)
+    # A one-off expense (a holiday, a deposit) is counted in the month it is
+    # paid but kept out of the history that forecasts later months
+    is_one_off = Column(Boolean, nullable=False, default=False, server_default="0")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -828,6 +831,7 @@ class SettlementSettings(Base):
     operating_account = relationship("Account")
     members = relationship("SettlementMember", back_populates="settings", cascade="all, delete-orphan")
     excluded_accounts = relationship("SettlementExcludedAccount", back_populates="settings", cascade="all, delete-orphan")
+    one_off_accounts = relationship("SettlementOneOffAccount", back_populates="settings", cascade="all, delete-orphan")
     fixed_payments = relationship("SettlementFixedPayment", back_populates="settings", cascade="all, delete-orphan")
 
 
@@ -859,6 +863,18 @@ class SettlementExcludedAccount(Base):
     account_id = Column(Integer, ForeignKey("accounts.id"), primary_key=True)
 
     settings = relationship("SettlementSettings", back_populates="excluded_accounts")
+    account = relationship("Account")
+
+
+class SettlementOneOffAccount(Base):
+    """Expense accounts whose every entry is a one-off (holidays, say):
+    still a shared cost when paid, but never used to forecast later months."""
+    __tablename__ = "settlement_one_off_accounts"
+
+    settings_id = Column(Integer, ForeignKey("settlement_settings.id"), primary_key=True)
+    account_id = Column(Integer, ForeignKey("accounts.id"), primary_key=True)
+
+    settings = relationship("SettlementSettings", back_populates="one_off_accounts")
     account = relationship("Account")
 
 

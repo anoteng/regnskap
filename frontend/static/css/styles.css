@@ -1675,3 +1675,16 @@ body {
     border-radius: 1px;
     flex: none;
 }
+
+/* One-off expense marker in the transaction list */
+.one-off-badge {
+    display: inline-block;
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    white-space: nowrap;
+}

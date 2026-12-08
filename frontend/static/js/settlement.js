@@ -1,5 +1,5 @@
-import api from './api.js?v=37';
-import { formatCurrency, formatDate, showError, showSuccess } from './utils.js?v=37';
+import api from './api.js?v=38';
+import { formatCurrency, formatDate, showError, showSuccess } from './utils.js?v=38';
 
 function currentMonth() {
     const d = new Date();
@@ -179,6 +179,16 @@ class SettlementManager {
                (${formatCurrency(t.excluded_booked)} bokført denne måneden)</p>`
             : '';
 
+        // One-offs are paid like anything else this month, but left out of
+        // the months the variable estimate is drawn from
+        const oneOffBooked = parseFloat(t.one_off_booked || 0);
+        const oneOffHistory = parseFloat(t.one_off_history || 0);
+        const oneOffAccounts = (data.one_off_account_ids || []).map(id => escapeHtml(this.accountName(id))).join(', ');
+        const oneOff = (oneOffBooked || oneOffHistory || oneOffAccounts)
+            ? `<p class="subtitle">Engangsutgifter${oneOffAccounts ? ` (alltid: ${oneOffAccounts})` : ''}:
+               ${formatCurrency(oneOffBooked)} bokført denne måneden, ${formatCurrency(oneOffHistory)} holdt utenfor anslaget for variable kostnader.</p>`
+            : '';
+
         const carryNote = data.carry_from
             ? ` Over- og underbetaling regnes fra ${formatDate(data.carry_from)}.`
             : ' Overføring mellom måneder er ikke slått på.';
@@ -220,7 +230,7 @@ class SettlementManager {
                 <div class="card">
                     <h3>Prognose for måneden</h3>
                     <p class="amount">${formatCurrency(t.forecast_total)}</p>
-                    <small class="subtitle">Inntekt − ${formatCurrency(t.income_booked)} · avdrag + ${formatCurrency(t.debt_principal)} · typisk variabelt ${formatCurrency(t.typical_variable_month)}</small>
+                    <small class="subtitle">Inntekt − ${formatCurrency(t.income_booked)} · avdrag + ${formatCurrency(t.debt_principal)}${parseFloat(t.asset_purchases || 0) !== 0 ? ` · kjøp av eiendeler + ${formatCurrency(t.asset_purchases)}` : ''} · typisk variabelt ${formatCurrency(t.typical_variable_month)}</small>
                 </div>
             </div>
 
@@ -245,6 +255,7 @@ class SettlementManager {
                 <p class="subtitle" style="margin-top: 0.75rem;">Anbefalt = andel + egne uttak fra driftskontoen − innbetalt denne måneden − det som er til gode fra før.${carryNote}
                 ${hasTopup ? ' Påslaget for dekning trengs for at kontoen skal dekke alle trekk fram til neste måneds innskudd (se «Dekning dag for dag»). Det regnes som til gode neste måned, men holdes igjen så lenge det trengs.' : ''}</p>
                 ${excluded}
+                ${oneOff}
             </div>
 
             <div class="settlement-columns">
@@ -386,6 +397,13 @@ class SettlementManager {
         this.fixedOptions = { liability: liabilityAccounts, asset: assetAccounts, options };
         const fixedRows = (settings.fixed_payments || []).map(fp => this.fixedRow(fp, dis)).join('');
 
+        const oneOffSet = new Set(settings.one_off_account_ids || []);
+        const oneOffList = expenseAccounts.map(a => `
+            <label class="settlement-exclude-item">
+                <input type="checkbox" class="settlement-one-off" value="${a.id}" ${oneOffSet.has(a.id) ? 'checked' : ''} ${dis}>
+                ${escapeHtml(accountLabel(a))}
+            </label>`).join('');
+
         const excludedSet = new Set(settings.excluded_account_ids);
         const excludedList = expenseAccounts.map(a => `
             <label class="settlement-exclude-item">
@@ -455,6 +473,11 @@ class SettlementManager {
             <h3 style="margin-top: 1.5rem;">Kostnadskontoer som holdes utenfor</h3>
             <p class="subtitle">Kostnader ført på disse kontoene regnes ikke som felleskostnader (f.eks. utlegg som refunderes, eller investeringer én deltaker dekker selv).</p>
             <div class="settlement-exclude-list">${excludedList}</div>
+
+            <h3 style="margin-top: 1.5rem;">Kontoer med engangsutgifter</h3>
+            <p class="subtitle">Kostnader på disse kontoene er felleskostnader den måneden de betales, men brukes ikke til å anslå senere måneder (f.eks. ferie og reiser).
+            Enkelttransaksjoner kan også merkes som engangsutgift når du redigerer dem.</p>
+            <div class="settlement-exclude-list">${oneOffList}</div>
 
             ${isOwner ? `<button id="settlement-save-btn" class="btn btn-primary" style="margin-top: 1rem;">Lagre avregningsinnstillinger</button>`
                       : `<p class="subtitle" style="margin-top: 1rem;">Kun eier av regnskapet kan endre disse innstillingene.</p>`}
@@ -527,6 +550,7 @@ class SettlementManager {
             min_balance: parseFloat(document.getElementById('settlement-min-balance').value) || 0,
             members,
             excluded_account_ids: [...document.querySelectorAll('.settlement-exclude:checked')].map(cb => parseInt(cb.value, 10)),
+            one_off_account_ids: [...document.querySelectorAll('.settlement-one-off:checked')].map(cb => parseInt(cb.value, 10)),
             fixed_payments: this.collectFixedPayments(),
         };
         const incomplete = payload.fixed_payments.find(fp => !fp.name || !fp.account_id || !fp.due_day || !fp.amount || !fp.first_month);

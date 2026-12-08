@@ -1,4 +1,4 @@
-import api from './api.js?v=37';
+import api from './api.js?v=38';
 
 class Auth {
     constructor() {

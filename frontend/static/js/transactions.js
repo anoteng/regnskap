@@ -1,5 +1,5 @@
-import api from './api.js?v=37';
-import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=37';
+import api from './api.js?v=38';
+import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=38';
 
 function escapeHtml(text) {
     const div = document.createElement('div');
@@ -215,12 +215,16 @@ class TransactionsManager {
                     </button>
                 </td>
                 <td>${formatDate(transaction.transaction_date)}</td>
-                <td>${transaction.description}</td>
+                <td>${transaction.description}${transaction.is_one_off ? ' <span class="one-off-badge" title="Holdes utenfor anslaget for senere måneder">Engangsutgift</span>' : ''}</td>
                 <td>${transaction.reference || '-'}</td>
                 <td><span class="status-badge status-${transaction.status?.toLowerCase() || 'posted'}">${transaction.status || 'POSTED'}</span></td>
                 <td class="amount">${totalDebit.toFixed(2)} kr</td>
                 <td class="amount">${totalCredit.toFixed(2)} kr</td>
                 <td>
+                    <button class="btn btn-sm btn-secondary" onclick="window.transactionsManager.toggleOneOff(${transaction.id}, ${!transaction.is_one_off})"
+                            title="Engangsutgifter teller den måneden de betales, men brukes ikke til å anslå senere måneder">
+                        ${transaction.is_one_off ? 'Ikke engangsutgift' : 'Engangsutgift'}
+                    </button>
                     ${transaction.status !== 'DRAFT' ? `
                         <button class="btn btn-sm btn-secondary" onclick="window.transactionsManager.reverseTransaction(${transaction.id})">
                             Reverser
@@ -452,6 +456,16 @@ class TransactionsManager {
         try {
             await api.deleteTransaction(id);
             showSuccess('Transaksjon slettet');
+            await this.loadTransactions();
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    async toggleOneOff(id, isOneOff) {
+        try {
+            await api.setTransactionOneOff(id, isOneOff);
+            showSuccess(isOneOff ? 'Merket som engangsutgift' : 'Ikke lenger engangsutgift');
             await this.loadTransactions();
         } catch (error) {
             showError(error.message);

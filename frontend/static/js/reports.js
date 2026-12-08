@@ -1,5 +1,5 @@
-import api from './api.js?v=37';
-import { formatCurrency, getTodayDate, getFirstDayOfMonth, getLastDayOfMonth } from './utils.js?v=37';
+import api from './api.js?v=38';
+import { formatCurrency, getTodayDate, getFirstDayOfMonth, getLastDayOfMonth } from './utils.js?v=38';
 
 class ReportsManager {
     constructor() {

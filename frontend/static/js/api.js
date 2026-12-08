@@ -293,6 +293,10 @@ class API {
         return this.put(`/transactions/${id}`, data);
     }
 
+    async setTransactionOneOff(id, isOneOff) {
+        return this.put(`/transactions/${id}/one-off`, { is_one_off: isOneOff });
+    }
+
     async deleteTransaction(id) {
         return this.delete(`/transactions/${id}`);
     }

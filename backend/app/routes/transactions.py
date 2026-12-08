@@ -11,7 +11,7 @@ import re
 
 from backend.database import get_db
 from ..models import Transaction, JournalEntry, User, Ledger, BankAccount, Account, TransactionCategory, Receipt, ImportLog, CSVMapping, TransactionStatus, TransactionSource, BankTransaction, BankConnection, BankTransactionImportStatus
-from ..schemas import Transaction as TransactionSchema, TransactionCreate, PaginatedTransactions, ChainSuggestionsResponse, ChainTransactionsRequest
+from ..schemas import Transaction as TransactionSchema, TransactionCreate, TransactionOneOffUpdate, PaginatedTransactions, ChainSuggestionsResponse, ChainTransactionsRequest
 from ..auth import get_current_active_user, get_current_ledger
 from ..transaction_chaining import TransactionChainMatcher
 from ..posting_suggestions import suggestions_for_drafts
@@ -117,7 +117,8 @@ def create_transaction(
         transaction_date=transaction.transaction_date,
         description=transaction.description,
         reference=transaction.reference,
-        status=TransactionStatus[requested_status]
+        status=TransactionStatus[requested_status],
+        is_one_off=bool(transaction.is_one_off),
     )
     db.add(db_transaction)
     db.flush()
@@ -277,6 +278,8 @@ def update_transaction(
     db_transaction.transaction_date = transaction.transaction_date
     db_transaction.description = transaction.description
     db_transaction.reference = transaction.reference
+    if transaction.is_one_off is not None:
+        db_transaction.is_one_off = transaction.is_one_off
 
     # Delete existing journal entries
     db.query(JournalEntry).filter(JournalEntry.transaction_id == transaction_id).delete()
@@ -306,6 +309,27 @@ def update_transaction(
     db.commit()
     db.refresh(db_transaction)
     return db_transaction
+
+
+@router.put("/{transaction_id}/one-off", response_model=TransactionSchema)
+def set_transaction_one_off(
+    transaction_id: int,
+    payload: TransactionOneOffUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+    current_ledger: Ledger = Depends(get_current_ledger)
+):
+    """Mark or unmark a transaction as a one-off expense, leaving the rest as is"""
+    transaction = db.query(Transaction).filter(
+        Transaction.id == transaction_id,
+        Transaction.ledger_id == current_ledger.id
+    ).first()
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    transaction.is_one_off = payload.is_one_off
+    db.commit()
+    db.refresh(transaction)
+    return transaction
 
 
 @router.delete("/{transaction_id}")
