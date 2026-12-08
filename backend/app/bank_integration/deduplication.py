@@ -192,6 +192,78 @@ class TransactionDeduplicator:
         return None
 
     @staticmethod
+    def find_renamed(
+        db: Session,
+        bank_connection_id: int,
+        incoming: "list[dict]",
+        batch_hashes: "set[str]",
+        max_days: int = 3,
+    ) -> "dict[int, BankTransaction]":
+        """Held rows the bank has re-sent under a new text, keyed by index in `incoming`.
+
+        For a bank without a lasting id the hash is all we recognise a
+        transaction by, and the hash covers the text. Banks rewrite that
+        text: DNB shortens "Lønn  386795016, …" to "Lønn, …" the day after
+        booking, and SpareBank 1 changed every line on 3 December 2026
+        ("30.11 CIRCLE K …", card details, fixed æøå), at times moving the
+        date to the day of purchase. Each rewrite came in again as new.
+
+        A rewrite shows itself in two ways at once: a held row is missing
+        from the fetch although its date lies inside what was fetched, and a
+        row nobody has seen arrives with the same amount a few days off. Two
+        identical purchases cannot fake this - both would be in the fetch,
+        so neither held row would be missing.
+
+        `incoming` are the new rows only (dicts with date, amount,
+        description), in order. Each held row is paired at most once, with
+        the nearest date first and the most words in common as tie-break.
+        """
+        dated = [tx for tx in incoming if tx.get('date')]
+        if not dated:
+            return {}
+        window_from = min(tx['date'] for tx in dated)
+        window_to = max(tx['date'] for tx in dated)
+
+        held = db.query(BankTransaction).filter(
+            BankTransaction.bank_connection_id == bank_connection_id,
+            BankTransaction.transaction_date >= window_from - timedelta(days=max_days),
+            BankTransaction.transaction_date <= window_to + timedelta(days=max_days),
+        ).all()
+        # Only a row that should have come back, and did not
+        vanished = [
+            row for row in held
+            if row.dedup_hash not in batch_hashes
+            and window_from <= row.transaction_date <= window_to
+        ]
+        if not vanished:
+            return {}
+
+        def words(text: Optional[str]) -> set:
+            return {w for w in re.findall(r"[a-zæøå]{3,}", (text or "").lower())}
+
+        pairs = []
+        for i, tx in enumerate(incoming):
+            if not tx.get('date'):
+                continue
+            for row in vanished:
+                if Decimal(str(row.amount)) != Decimal(str(tx['amount'])):
+                    continue
+                gap = abs((row.transaction_date - tx['date']).days)
+                if gap > max_days:
+                    continue
+                common = len(words(row.description) & words(tx.get('description')))
+                pairs.append((gap, -common, i, row.id, row))
+
+        matched: dict = {}
+        used_rows = set()
+        for gap, _, i, row_id, row in sorted(pairs, key=lambda p: p[:4]):
+            if i in matched or row_id in used_rows:
+                continue
+            matched[i] = row
+            used_rows.add(row_id)
+        return matched
+
+    @staticmethod
     def count_existing_by_hash(
         db: Session,
         bank_connection_id: int,

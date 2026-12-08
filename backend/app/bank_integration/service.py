@@ -806,6 +806,35 @@ class BankIntegrationService:
             if refetched:
                 print(f"[DEBUG] {refetched} transactions already held, skipping")
 
+            # A row we already hold, re-sent under new text. Take the new text
+            # into the held row, so tomorrow's fetch counts it by hash, and
+            # leave the transaction the user has seen untouched.
+            remaining = dict(quota)
+            fresh = []
+            for raw_tx in raw_transactions:
+                h = raw_tx.get('_dedup_hash')
+                if h and remaining.get(h, 0) > 0:
+                    remaining[h] -= 1
+                    fresh.append(raw_tx)
+            renamed = TransactionDeduplicator.find_renamed(
+                self.db, bank_connection.id, fresh, set(batch_counts)
+            )
+            for i, row in renamed.items():
+                raw_tx = fresh[i]
+                print(f"[DEBUG] Bank row {row.id} re-sent as {raw_tx['description']!r}, updating it")
+                row.description = raw_tx['description']
+                row.reference = raw_tx['reference']
+                row.transaction_date = raw_tx['date']
+                row.booking_date = raw_tx.get('booking_date')
+                row.value_date = raw_tx.get('value_date')
+                row.merchant_name = raw_tx.get('merchant_name')
+                row.raw_data = raw_tx['raw_data']
+                row.dedup_hash = raw_tx['_dedup_hash']
+                quota[raw_tx['_dedup_hash']] -= 1
+                raw_tx['_renamed'] = True
+            if renamed:
+                self.db.flush()
+
         # Process each transaction
         imported_count = 0
         duplicate_count = 0
