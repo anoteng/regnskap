@@ -1,4 +1,5 @@
 Nytt i denne versjonen:
-- Engangsutgifter: merk et bilag, eller velg kontoer som ferie i avregningsinnstillingene. De teller når de betales, men blåser ikke opp anslaget for senere måneder.
-- Abonnement under Profil: nivå, lagringsbruk og priser, og e-post for å oppgradere eller prøve en måned gratis.
+- Fakturaer viser kontonummer, KID og beløp med kopiknapper, kontrollert mot kontrollsifferet.
+- Engangsutgifter: merk et bilag, eller velg kontoer som ferie i avregningsinnstillingene. De blåser ikke opp anslaget for senere måneder.
+- Abonnement under Profil: nivå, lagringsbruk og priser.
 - Strøm forutsies samlet i avregningen, så leverandørbytte og Norgespris-refusjon regnes riktig.

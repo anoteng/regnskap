@@ -188,7 +188,13 @@ data class AttachmentResponse(
     @Json(name = "ai_suggested_account") val aiSuggestedAccount: String?,
     /** Set once an interpretation has run, even one that found no vendor */
     @Json(name = "ai_processed_at") val aiProcessedAt: String? = null,
-    @Json(name = "created_at") val createdAt: String
+    @Json(name = "created_at") val createdAt: String,
+    /** What the bank needs to pay an invoice, digits only */
+    @Json(name = "payee_account") val payeeAccount: String? = null,
+    val kid: String? = null,
+    /** Check digit results; null when the field is empty */
+    @Json(name = "payee_account_valid") val payeeAccountValid: Boolean? = null,
+    @Json(name = "kid_valid") val kidValid: Boolean? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -462,7 +468,10 @@ data class ReceiptUpdateRequest(
     @Json(name = "due_date") val dueDate: String? = null,
     /** Sent as a string so the decimal survives the trip unrounded */
     val amount: String? = null,
-    val description: String? = null
+    val description: String? = null,
+    /** Null leaves the stored value alone; an empty string clears it */
+    @Json(name = "payee_account") val payeeAccount: String? = null,
+    val kid: String? = null
 )
 
 @JsonClass(generateAdapter = true)

@@ -321,18 +321,24 @@ class AttachmentsViewModel @Inject constructor(
         dueDate: String?,
         amount: String?,
         description: String?,
-        expectedAccountId: Int?
+        expectedAccountId: Int?,
+        payeeAccount: String? = null,
+        kid: String? = null
     ) {
         viewModelScope.launch {
+            val isInvoice = attachmentType == "INVOICE"
             val result = repository.updateAttachment(
                 currentLedgerId,
                 id,
                 ReceiptUpdateRequest(
                     attachmentType = attachmentType,
                     receiptDate = receiptDate,
-                    dueDate = if (attachmentType == "INVOICE") dueDate else null,
+                    dueDate = if (isInvoice) dueDate else null,
                     amount = amount,
-                    description = description
+                    description = description,
+                    // Empty string clears; a receipt has no payment details
+                    payeeAccount = if (isInvoice) payeeAccount.orEmpty() else "",
+                    kid = if (isInvoice) kid.orEmpty() else ""
                 )
             )
             result.fold(

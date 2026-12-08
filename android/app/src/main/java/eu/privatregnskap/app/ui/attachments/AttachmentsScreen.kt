@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -76,6 +77,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -388,8 +390,8 @@ fun AttachmentsScreen(
             accounts = accounts,
             expectedAccountId = plansByReceipt[att.id]?.suggestedAccountId,
             accountLocked = plansByReceipt[att.id]?.status == "MATCHED",
-            onSave = { type, date, dueDate, amount, desc, accountId ->
-                viewModel.saveEdit(att.id, type, date, dueDate, amount, desc, accountId)
+            onSave = { type, date, dueDate, amount, desc, accountId, payee, kid ->
+                viewModel.saveEdit(att.id, type, date, dueDate, amount, desc, accountId, payee, kid)
                 editingAttachment = null
             },
             onDismiss = { editingAttachment = null }
@@ -761,6 +763,10 @@ private fun ReceiptDetailSheet(
 
                 if (attachment.description != null)
                     DetailRow("Beskrivelse", attachment.description)
+
+                if (isInvoice && (attachment.payeeAccount != null || attachment.kid != null)) {
+                    PaymentInfo(attachment, amount)
+                }
 
                 if (attachment.aiSuggestedAccount != null)
                     DetailRow("AI foreslo konto", attachment.aiSuggestedAccount)
@@ -1182,7 +1188,10 @@ private fun ReceiptEditSheet(
     accounts: List<AccountResponse>,
     expectedAccountId: Int?,
     accountLocked: Boolean,
-    onSave: (type: String, date: String?, dueDate: String?, amount: String?, desc: String?, accountId: Int?) -> Unit,
+    onSave: (
+        type: String, date: String?, dueDate: String?, amount: String?, desc: String?,
+        accountId: Int?, payeeAccount: String?, kid: String?
+    ) -> Unit,
     onDismiss: () -> Unit
 ) {
     var attachmentType by remember(attachment.id) {
@@ -1199,6 +1208,8 @@ private fun ReceiptEditSheet(
         mutableStateOf(attachment.description ?: "")
     }
     var accountId by remember(attachment.id) { mutableStateOf(expectedAccountId) }
+    var payeeAccount by remember(attachment.id) { mutableStateOf(attachment.payeeAccount ?: "") }
+    var kid by remember(attachment.id) { mutableStateOf(attachment.kid ?: "") }
     var showAccountPicker by remember { mutableStateOf(false) }
 
     val isInvoice = attachmentType == "INVOICE"
@@ -1247,6 +1258,23 @@ private fun ReceiptEditSheet(
                     onValueChange = { dueDate = it },
                     label = { Text("Forfallsdato") },
                     placeholder = { Text("ÅÅÅÅ-MM-DD") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = payeeAccount,
+                    onValueChange = { payeeAccount = it },
+                    label = { Text("Til konto") },
+                    placeholder = { Text("1234.56.78903") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = kid,
+                    onValueChange = { kid = it },
+                    label = { Text("KID") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -1325,7 +1353,9 @@ private fun ReceiptEditSheet(
                             dueDate.ifBlank { null },
                             amount.ifBlank { null },
                             description.ifBlank { null },
-                            accountId
+                            accountId,
+                            payeeAccount.trim(),
+                            kid.trim()
                         )
                     },
                     modifier = Modifier.weight(1f)
@@ -1439,3 +1469,90 @@ private fun AccountPickerDialog(
         }
     )
 }
+
+/** Account number, KID and amount, each copyable, for paying the invoice in the bank app */
+@Composable
+private fun PaymentInfo(attachment: AttachmentResponse, amount: Double?) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(
+                "Betaling",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+            attachment.payeeAccount?.let { account ->
+                CopyRow(
+                    label = "Til konto",
+                    shown = formatAccountNumber(account),
+                    copyValue = account,
+                    warning = if (attachment.payeeAccountValid == false)
+                        "Kontrollsifferet stemmer ikke. Sjekk kontonummeret mot fakturaen." else null
+                )
+            }
+            attachment.kid?.let { kid ->
+                CopyRow(
+                    label = "KID",
+                    shown = kid,
+                    copyValue = kid,
+                    warning = if (attachment.kidValid == false)
+                        "KID-en har feil kontrollsiffer. Sjekk den mot fakturaen." else null
+                )
+            }
+            amount?.let {
+                val text = String.format(java.util.Locale.forLanguageTag("nb-NO"), "%.2f", it)
+                CopyRow(label = "Beløp", shown = "$text kr", copyValue = text, warning = null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CopyRow(label: String, shown: String, copyValue: String, warning: String?) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            kotlinx.coroutines.delay(1500)
+            copied = false
+        }
+    }
+    Column(modifier = Modifier.padding(vertical = 2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(72.dp)
+            )
+            Text(
+                shown,
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = {
+                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(label, copyValue))
+                copied = true
+            }) {
+                Text(if (copied) "Kopiert" else "Kopier")
+            }
+        }
+        warning?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+/** 11 digits as the bank prints them: 1234.56.78903 */
+private fun formatAccountNumber(account: String): String =
+    if (account.length == 11 && account.all { it.isDigit() })
+        "${account.substring(0, 4)}.${account.substring(4, 6)}.${account.substring(6)}"
+    else account
