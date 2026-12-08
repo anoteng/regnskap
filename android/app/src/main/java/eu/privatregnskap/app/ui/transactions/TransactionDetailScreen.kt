@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -50,6 +51,7 @@ fun TransactionDetailScreen(
 ) {
     val state by viewModel.transaction.collectAsStateWithLifecycle()
     val attachments by viewModel.attachments.collectAsStateWithLifecycle()
+    val oneOffError by viewModel.oneOffError.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -90,6 +92,11 @@ fun TransactionDetailScreen(
                             .verticalScroll(rememberScrollState())
                     ) {
                         HeaderCard(s.data)
+                        OneOffCard(
+                            isOneOff = s.data.isOneOff,
+                            error = oneOffError,
+                            onChange = viewModel::setOneOff
+                        )
                         EntriesCard(s.data.journalEntries)
                         AttachmentsCard(attachments)
                         Spacer(modifier = Modifier.height(16.dp))
@@ -127,6 +134,40 @@ private fun HeaderCard(transaction: TransactionResponse) {
             }
             transaction.createdAt?.let { DetailRow("Registrert", formatDateTime(it)) }
             if (transaction.isReconciled) DetailRow("Avstemt", "Ja")
+        }
+    }
+}
+
+@Composable
+private fun OneOffCard(isOneOff: Boolean, error: String?, onChange: (Boolean) -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Engangsutgift", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = "Teller den måneden den betales, men brukes ikke til å anslå senere måneder i avregningen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(checked = isOneOff, onCheckedChange = onChange)
+            }
+            error?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
         }
     }
 }

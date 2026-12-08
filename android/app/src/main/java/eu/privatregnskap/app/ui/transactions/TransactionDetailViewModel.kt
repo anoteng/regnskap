@@ -35,8 +35,31 @@ class TransactionDetailViewModel @Inject constructor(
     private val _attachments = MutableStateFlow<List<AttachmentResponse>>(emptyList())
     val attachments: StateFlow<List<AttachmentResponse>> = _attachments.asStateFlow()
 
+    // Shown under the switch; the voucher itself stays on screen
+    private val _oneOffError = MutableStateFlow<String?>(null)
+    val oneOffError: StateFlow<String?> = _oneOffError.asStateFlow()
+
     init {
         load()
+    }
+
+    fun setOneOff(isOneOff: Boolean) {
+        val current = (_transaction.value as? UiState.Success)?.data ?: return
+        // Flip at once so the switch follows the finger; put it back on failure
+        _transaction.value = UiState.Success(current.copy(isOneOff = isOneOff))
+        _oneOffError.value = null
+        viewModelScope.launch {
+            val ledgerId = ledgerSelection.selectedLedgerId.first()
+            transactionRepository.setOneOff(id = transactionId, isOneOff = isOneOff, ledgerId = ledgerId)
+                .onSuccess { updated ->
+                    val shown = (_transaction.value as? UiState.Success)?.data ?: updated
+                    _transaction.value = UiState.Success(shown.copy(isOneOff = updated.isOneOff))
+                }
+                .onFailure { e ->
+                    _transaction.value = UiState.Success(current)
+                    _oneOffError.value = e.message ?: "Kunne ikke lagre"
+                }
+        }
     }
 
     fun load() {

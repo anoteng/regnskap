@@ -60,7 +60,14 @@ data class TransactionResponse(
     @Json(name = "is_reconciled") val isReconciled: Boolean,
     @Json(name = "source_reference") val sourceReference: String? = null,
     @Json(name = "created_at") val createdAt: String? = null,
-    @Json(name = "journal_entries") val journalEntries: List<JournalEntryResponse> = emptyList()
+    @Json(name = "journal_entries") val journalEntries: List<JournalEntryResponse> = emptyList(),
+    /** Counted in the month it is paid, kept out of later forecasts */
+    @Json(name = "is_one_off") val isOneOff: Boolean = false
+)
+
+@JsonClass(generateAdapter = true)
+data class OneOffRequest(
+    @Json(name = "is_one_off") val isOneOff: Boolean
 )
 
 @JsonClass(generateAdapter = true)
@@ -248,7 +255,10 @@ data class SettlementTotals(
     @Json(name = "recurring_remaining") val recurringRemaining: String,
     @Json(name = "variable_remaining") val variableRemaining: String,
     @Json(name = "typical_variable_month") val typicalVariableMonth: String,
-    @Json(name = "forecast_total") val forecastTotal: String
+    @Json(name = "forecast_total") val forecastTotal: String,
+    @Json(name = "asset_purchases") val assetPurchases: String? = null,
+    @Json(name = "one_off_booked") val oneOffBooked: String? = null,
+    @Json(name = "one_off_history") val oneOffHistory: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -309,6 +319,7 @@ data class SettlementCalculationResponse(
     @Json(name = "month_complete") val monthComplete: Boolean,
     @Json(name = "operating_account_id") val operatingAccountId: Int? = null,
     @Json(name = "excluded_account_ids") val excludedAccountIds: List<Int>,
+    @Json(name = "one_off_account_ids") val oneOffAccountIds: List<Int> = emptyList(),
     val totals: SettlementTotals,
     val planned: List<SettlementPlannedLine>,
     /** Card statements, held out of the cost base but reported so the figure
@@ -345,6 +356,7 @@ data class SettlementSettingsResponse(
     @Json(name = "variable_lookback_months") val variableLookbackMonths: Int,
     val members: List<SettlementMemberConfig>,
     @Json(name = "excluded_account_ids") val excludedAccountIds: List<Int>,
+    @Json(name = "one_off_account_ids") val oneOffAccountIds: List<Int> = emptyList(),
     @Json(name = "updated_at") val updatedAt: String? = null
 )
 
@@ -361,7 +373,8 @@ data class SettlementSettingsRequest(
     @Json(name = "operating_account_id") val operatingAccountId: Int? = null,
     @Json(name = "variable_lookback_months") val variableLookbackMonths: Int,
     val members: List<SettlementMemberInput>,
-    @Json(name = "excluded_account_ids") val excludedAccountIds: List<Int>
+    @Json(name = "excluded_account_ids") val excludedAccountIds: List<Int>,
+    @Json(name = "one_off_account_ids") val oneOffAccountIds: List<Int>? = null
 )
 
 // ─── Ledger creation ─────────────────────────────────────────────────────────

@@ -40,6 +40,7 @@ data class SettlementSetupUiState(
     val lookbackMonths: Int = 3,
     val members: List<SettlementMemberRow> = emptyList(),
     val excludedAccountIds: Set<Int> = emptySet(),
+    val oneOffAccountIds: Set<Int> = emptySet(),
     val accounts: List<AccountResponse> = emptyList()
 ) {
     val assetAccounts: List<AccountResponse>
@@ -121,6 +122,7 @@ class SettlementSetupViewModel @Inject constructor(
                     lookbackMonths = settings.variableLookbackMonths,
                     members = rows,
                     excludedAccountIds = settings.excludedAccountIds.toSet(),
+                    oneOffAccountIds = settings.oneOffAccountIds.toSet(),
                     accounts = accounts
                 )
             }
@@ -163,6 +165,12 @@ class SettlementSetupViewModel @Inject constructor(
         state.copy(excludedAccountIds = next)
     }
 
+    fun toggleOneOff(accountId: Int) = _uiState.update { state ->
+        val next = state.oneOffAccountIds.toMutableSet()
+        if (!next.add(accountId)) next.remove(accountId)
+        state.copy(oneOffAccountIds = next)
+    }
+
     fun save() {
         val state = _uiState.value
         val id = ledgerId ?: return
@@ -179,7 +187,8 @@ class SettlementSetupViewModel @Inject constructor(
                     if (share == null || share <= 0.0) null
                     else SettlementMemberInput(m.userId, share, m.depositAccountId)
                 },
-                excludedAccountIds = state.excludedAccountIds.toList().sorted()
+                excludedAccountIds = state.excludedAccountIds.toList().sorted(),
+                oneOffAccountIds = state.oneOffAccountIds.toList().sorted()
             )
 
             settlementRepository.updateSettings(id, request).fold(

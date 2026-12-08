@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -312,7 +313,9 @@ private fun SetupForm(
             )
             Text(
                 text = "Kostnader ført her regnes ikke som felleskostnader — for eksempel utlegg " +
-                    "som refunderes, eller investeringer én deltaker dekker selv.",
+                    "som refunderes, eller investeringer én deltaker dekker selv. " +
+                    "«Engangsutgift» betyr at kontoen er en felleskostnad den måneden det betales, " +
+                    "men ikke brukes til å anslå senere måneder (for eksempel ferie og reiser).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp)
@@ -347,7 +350,14 @@ private fun SetupForm(
                 )
                 Text(
                     text = "${account.accountNumber} ${account.accountName}",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                FilterChip(
+                    selected = account.id in state.oneOffAccountIds,
+                    onClick = { viewModel.toggleOneOff(account.id) },
+                    label = { Text("Engangsutgift") },
+                    enabled = enabled && account.id !in state.excludedAccountIds
                 )
             }
         }

@@ -1,3 +1,4 @@
 Nytt i denne versjonen:
+- Engangsutgifter: merk et bilag som engangsutgift, eller velg kontoer (for eksempel ferie) i avregningsinnstillingene. De teller når de betales, men blåser ikke opp anslaget for senere måneder.
 - Abonnement under Profil: se nivået ditt, hvor mye lagring vedleggene bruker, og priser. Send e-post derfra for å oppgradere eller prøve Basic eller Premium gratis i en måned.
 - Strøm forutsies samlet i månedsavregningen, så leverandørbytte og Norgespris-refusjon fra nettselskapet regnes riktig.

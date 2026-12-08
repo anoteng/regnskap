@@ -2,6 +2,7 @@ package eu.privatregnskap.app.data.network
 
 import eu.privatregnskap.app.data.network.dto.SubscriptionResponse
 import eu.privatregnskap.app.data.network.dto.AccountResponse
+import eu.privatregnskap.app.data.network.dto.OneOffRequest
 import eu.privatregnskap.app.data.network.dto.AiImportCommitRequest
 import eu.privatregnskap.app.data.network.dto.AiImportCommitResponse
 import eu.privatregnskap.app.data.network.dto.AiImportPreviewResponse
@@ -147,6 +148,13 @@ interface ApiService {
         @Header("X-Ledger-ID") ledgerId: Int? = null,
         @Path("id") id: Int,
         @Body request: UpdateTransactionRequest
+    ): TransactionResponse
+
+    @PUT("transactions/{id}/one-off")
+    suspend fun setTransactionOneOff(
+        @Header("X-Ledger-ID") ledgerId: Int? = null,
+        @Path("id") id: Int,
+        @Body request: OneOffRequest
     ): TransactionResponse
 
     @DELETE("transactions/{id}")

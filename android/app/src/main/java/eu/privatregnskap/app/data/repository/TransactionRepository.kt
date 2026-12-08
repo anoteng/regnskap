@@ -1,6 +1,7 @@
 package eu.privatregnskap.app.data.repository
 
 import eu.privatregnskap.app.data.network.ApiService
+import eu.privatregnskap.app.data.network.dto.OneOffRequest
 import eu.privatregnskap.app.data.network.dto.TransactionResponse
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,6 +15,8 @@ interface TransactionRepository {
     ): Result<List<TransactionResponse>>
 
     suspend fun getTransaction(id: Int, ledgerId: Int? = null): Result<TransactionResponse>
+
+    suspend fun setOneOff(id: Int, isOneOff: Boolean, ledgerId: Int? = null): Result<TransactionResponse>
 }
 
 @Singleton
@@ -43,6 +46,16 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun getTransaction(id: Int, ledgerId: Int?): Result<TransactionResponse> {
         return try {
             Result.success(apiService.getTransaction(ledgerId = ledgerId, id = id))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun setOneOff(id: Int, isOneOff: Boolean, ledgerId: Int?): Result<TransactionResponse> {
+        return try {
+            Result.success(
+                apiService.setTransactionOneOff(ledgerId = ledgerId, id = id, request = OneOffRequest(isOneOff))
+            )
         } catch (e: Exception) {
             Result.failure(e)
         }

@@ -232,6 +232,15 @@ private fun SettlementContent(calc: SettlementCalculationResponse) {
                     if ((t.excludedBooked.toDoubleOrNull() ?: 0.0) != 0.0) {
                         KeyValueRow("Holdt utenfor (ekskluderte kontoer)", formatKr(t.excludedBooked), muted = true)
                     }
+                    t.assetPurchases?.takeIf { (it.toDoubleOrNull() ?: 0.0) != 0.0 }?.let {
+                        KeyValueRow("  herav kjøp av eiendeler", formatKr(it), muted = true)
+                    }
+                    t.oneOffBooked?.takeIf { (it.toDoubleOrNull() ?: 0.0) != 0.0 }?.let {
+                        KeyValueRow("  herav engangsutgifter", formatKr(it), muted = true)
+                    }
+                    t.oneOffHistory?.takeIf { (it.toDoubleOrNull() ?: 0.0) != 0.0 }?.let {
+                        KeyValueRow("Engangsutgifter holdt utenfor anslaget", formatKr(it), muted = true)
+                    }
                 }
             }
         }
