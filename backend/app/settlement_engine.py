@@ -894,6 +894,7 @@ def calculate_settlement(
                 db, settings, as_of, month_start, month_end,
                 members_out, planned_lines, recurring_lines, loan_lines,
                 variable_remaining, card_invoiced, liquidity, following,
+                card_statement_lines,
             )
 
         # The share of the month's costs is not always enough cash on the
@@ -1062,6 +1063,7 @@ def _cash_timeline(
     card_invoiced: Decimal,
     liquidity: dict,
     following: dict,
+    card_statements: Optional[list] = None,
 ) -> dict:
     """Balance day by day until the end of next month.
 
@@ -1162,7 +1164,17 @@ def _cash_timeline(
             ),
         ).first() is not None
         next_bill = owed + variable_remaining + card_recurring
-        if not card_paid_this_month:
+        if card_statements:
+            # Registered statements carry their own due dates. Cards in one
+            # ledger need not share a due day - one may be moved later in the
+            # month to spread the bills - so each goes on the day it is due.
+            # An open statement is unpaid by definition; a payment is matched
+            # to it when the bank sync brings it in.
+            for line in card_statements:
+                add(line["expected_date"], f"Kredittkortfaktura {line['description']}",
+                    -line["amount"], "CARD")
+                next_bill -= line["amount"]
+        elif not card_paid_this_month:
             this_bill = card_invoiced if card_invoiced > 0 else owed
             add(_on_day(month_start.year, month_start.month, settings.card_due_day),
                 "Kredittkortfaktura", -this_bill, "CARD")
