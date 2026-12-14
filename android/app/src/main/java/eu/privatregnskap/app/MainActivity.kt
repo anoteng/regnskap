@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.Surface
 import androidx.core.content.IntentCompat
 import dagger.hilt.android.AndroidEntryPoint
+import eu.privatregnskap.app.data.bank.BankSyncRepository
 import eu.privatregnskap.app.ui.navigation.PrivatregnskapNavGraph
 import eu.privatregnskap.app.ui.theme.PrivatregnskapTheme
 import javax.inject.Inject
@@ -17,6 +18,7 @@ import javax.inject.Inject
 class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var appLockManager: AppLockManager
+    @Inject lateinit var bankSync: BankSyncRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         appLockManager.onAppForeground()
+        bankSync.syncIfDue()
     }
 
     override fun onStop() {

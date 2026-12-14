@@ -502,6 +502,11 @@ data class PushConnectionCreateRequest(
 )
 
 @JsonClass(generateAdapter = true)
+data class PushDeviceErrorRequest(
+    val message: String
+)
+
+@JsonClass(generateAdapter = true)
 data class PushConnectionResponse(
     val id: Int,
     @Json(name = "bank_account_id") val bankAccountId: Int,

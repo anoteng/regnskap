@@ -896,6 +896,11 @@ class PushUpload(BaseModel):
     transactions: List[PushedTransaction] = Field(max_length=2000)
 
 
+class PushDeviceError(BaseModel):
+    """A sync on the user's device that did not get through, worded for the user."""
+    message: str = Field(min_length=1, max_length=500)
+
+
 class BankTransactionBase(BaseModel):
     transaction_date: date
     amount: Decimal

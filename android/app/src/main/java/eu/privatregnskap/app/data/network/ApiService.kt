@@ -1,6 +1,7 @@
 package eu.privatregnskap.app.data.network
 
 import eu.privatregnskap.app.data.network.dto.SubscriptionResponse
+import eu.privatregnskap.app.data.network.dto.PushDeviceErrorRequest
 import eu.privatregnskap.app.data.network.dto.AccountResponse
 import eu.privatregnskap.app.data.network.dto.MarketValueCommitRequest
 import eu.privatregnskap.app.data.network.dto.MarketValueCommitResponse
@@ -420,6 +421,14 @@ interface ApiService {
         @Path("id") id: Int,
         @Body body: RequestBody
     ): PushSyncResponse
+
+    /** A sync on this device that failed before it could upload */
+    @POST("bank-connections/{id}/device-error")
+    suspend fun reportBankDeviceError(
+        @Header("X-Ledger-ID") ledgerId: Int? = null,
+        @Path("id") id: Int,
+        @Body request: PushDeviceErrorRequest
+    ): PushConnectionResponse
 
     @DELETE("bank-connections/{id}")
     suspend fun disconnectBankConnection(

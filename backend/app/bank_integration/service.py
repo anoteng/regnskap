@@ -57,6 +57,8 @@ MAX_CONSECUTIVE_FAILURES = 5
 # sign that the user's device has stopped. After this many days without an
 # upload we say so.
 PUSH_STALE_DAYS = 14
+# connection_error on a push connection, when the device reported why it failed
+DEVICE_ERROR_PREFIX = "Feil på enheten: "
 
 
 class BankIntegrationService:
@@ -1365,18 +1367,24 @@ class BankIntegrationService:
             last = bank_connection.last_successful_sync_at.replace(tzinfo=None)
             days = (datetime.utcnow() - last).days
 
+            # The device may have said why it is not uploading. That is
+            # more use to the owner than the silence alone.
+            previous = bank_connection.connection_error or ""
+            reason = previous[len(DEVICE_ERROR_PREFIX):] if previous.startswith(DEVICE_ERROR_PREFIX) else None
+
             bank_connection.status = BankConnectionStatus.ERROR
             bank_connection.connection_error = (
                 f"Ingen opplasting fra enheten på {days} dager."
-            )
+                + (f" Siste feil på enheten: {reason}" if reason else "")
+            )[:500]
             self.db.commit()
             flagged.append(bank_connection.id)
 
-            self._notify_push_stale(bank_connection, days)
+            self._notify_push_stale(bank_connection, days, reason)
 
         return flagged
 
-    def _notify_push_stale(self, bank_connection: BankConnection, days: int) -> None:
+    def _notify_push_stale(self, bank_connection: BankConnection, days: int, reason: Optional[str] = None) -> None:
         """Email the connection's owner that their device has stopped uploading."""
         logger_ = logging.getLogger(__name__)
         try:
@@ -1393,6 +1401,7 @@ class BankIntegrationService:
                 user_name=user.full_name or user.email,
                 account_name=bank_account.name if bank_account else f"tilkobling {bank_connection.id}",
                 days=days,
+                reason=reason,
             )
         except Exception as mail_error:
             # Never let the notification take down the nightly run

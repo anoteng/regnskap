@@ -20,7 +20,7 @@ from datetime import date, datetime
 from backend.database import get_db
 from backend.app import models, schemas
 from backend.app.auth import get_current_active_user, get_current_ledger
-from backend.app.bank_integration.service import BankIntegrationService
+from backend.app.bank_integration.service import BankIntegrationService, DEVICE_ERROR_PREFIX
 from backend.app.subscriptions import require_bank_integration
 
 
@@ -811,6 +811,62 @@ def get_sync_logs(
     ).limit(limit).all()
 
     return logs
+
+
+@router.post("/{connection_id}/device-error", response_model=schemas.PushConnection)
+def report_device_error(
+    connection_id: int,
+    report: schemas.PushDeviceError,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_active_user),
+    current_ledger: models.Ledger = Depends(get_current_ledger)
+):
+    """
+    Record that the user's device tried to sync and failed before it could upload.
+
+    Without this, a device that cannot reach the bank looks the same from here
+    as one that has stopped trying. The message is shown on the connection and
+    in the email sent when it goes quiet. The connection's status is left
+    alone; the next successful upload clears the message.
+
+    Example:
+        POST /bank-connections/14/device-error
+        {"message": "Innloggingen i banken er utløpt."}
+    """
+    connection = db.query(models.BankConnection).get(connection_id)
+    if not connection:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Connection not found")
+    if connection.ledger_id != current_ledger.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Connection does not belong to current ledger"
+        )
+    if not connection.is_push:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Denne bankkoblingen tar ikke imot opplastinger."
+        )
+    if connection.status == models.BankConnectionStatus.DISCONNECTED:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Bankkoblingen er frakoblet.")
+
+    message = report.message.strip()
+    now = datetime.utcnow()
+    connection.last_sync_at = now
+    connection.connection_error = f"{DEVICE_ERROR_PREFIX}{message}"[:500]
+    db.add(models.BankSyncLog(
+        bank_connection_id=connection.id,
+        sync_type=models.BankSyncType.PUSH,
+        sync_status=models.BankSyncStatus.FAILED,
+        transactions_fetched=0,
+        error_message=message,
+        started_at=now,
+        completed_at=now,
+        duration_seconds=0,
+        triggered_by=current_user.id
+    ))
+    db.commit()
+    db.refresh(connection)
+    return _push_connection_out(connection)
 
 
 @router.get("/{connection_id}/transactions", response_model=List[schemas.BankTransaction])

@@ -1,3 +1,5 @@
+from html import escape as html_escape
+from typing import Optional
 import requests
 from backend.config import get_settings
 
@@ -160,8 +162,16 @@ def send_push_connection_stale_email(
     user_name: str,
     account_name: str,
     days: int,
+    reason: Optional[str] = None,
 ):
-    """Tell the owner that their own device has stopped uploading transactions."""
+    """Tell the owner that their own device has stopped uploading transactions.
+
+    [reason] is the last error the device reported, if it reported one.
+    """
+    reason_text = f"\nSiste feil appen meldte: {reason}\n" if reason else ""
+    reason_html = (
+        f"<p>Siste feil appen meldte: <strong>{html_escape(reason)}</strong></p>" if reason else ""
+    )
 
     link = f"https://{settings.rp_id}/?view=bank-connections"
     heading = "Ingen nye transaksjoner fra enheten din"
@@ -175,7 +185,7 @@ Denne kontoen hentes ikke av Privatregnskap.eu. Det er din egen enhet som henter
 fra banken og laster opp, så når den stopper, stopper alt. Åpne appen eller
 klienten og kjør en synkronisering. Har innloggingen mot banken utløpt, må du
 logge inn med BankID på nytt der.
-
+{reason_text}
 Åpne bankkoblinger: {link}
 
 Hilsen
@@ -193,6 +203,7 @@ Privatregnskap.eu
        henter fra banken og laster opp, så når den stopper, stopper alt. Åpne appen
        eller klienten og kjør en synkronisering. Har innloggingen mot banken utløpt,
        må du logge inn med BankID på nytt der.</p>
+    {reason_html}
     <p style="margin: 30px 0;">
       <a href="{link}"
          style="background-color: #4CAF50; color: white; padding: 12px 24px;

@@ -6,7 +6,9 @@ import android.util.Base64
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -14,6 +16,7 @@ import eu.privatregnskap.app.data.network.ApiService
 import eu.privatregnskap.app.data.network.dto.BankAccountResponse
 import eu.privatregnskap.app.data.network.dto.PushConnectionCreateRequest
 import eu.privatregnskap.app.data.network.dto.PushConnectionResponse
+import eu.privatregnskap.app.data.network.dto.PushDeviceErrorRequest
 import eu.privatregnskap.app.data.repository.TokenRepository
 import eu.privatregnskap.app.worker.BankSyncWorker
 import kotlinx.coroutines.CancellationException
@@ -450,6 +453,64 @@ class BankSyncRepository @Inject constructor(
         )
     }
 
+    @Volatile private var lastOpenTrigger = 0L
+
+    /**
+     * Called when the app comes to the front. Starts a sync if the last one
+     * that went through is older than the background interval.
+     *
+     * The background job alone is not enough: some phones stop it for good
+     * after a while, and nothing tells the user. Someone who opens the app
+     * now and then keeps the account up to date this way, whichever ledger
+     * they open. The periodic job is put back too, in case it was dropped.
+     */
+    fun syncIfDue() {
+        val now = System.currentTimeMillis()
+        if (now - lastOpenTrigger < OPEN_TRIGGER_PAUSE_MS) return
+        lastOpenTrigger = now
+        scope.launch {
+            try {
+                if (!tokenRepository.isLoggedIn()) return@launch
+                store.load()
+                if (store.links().isEmpty() || store.refreshToken.isNullOrBlank()) return@launch
+                schedule()
+                val last = store.status.value.lastSyncAt ?: 0L
+                if (now - last < TimeUnit.HOURS.toMillis(SYNC_INTERVAL_HOURS)) return@launch
+                val request = OneTimeWorkRequestBuilder<BankSyncWorker>()
+                    .setConstraints(
+                        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+                    )
+                    .build()
+                WorkManager.getInstance(context).enqueueUniqueWork(
+                    OPEN_WORK_NAME, ExistingWorkPolicy.KEEP, request
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Best effort; the periodic job and the button remain
+            }
+        }
+    }
+
+    /**
+     * Tells the server why this device did not upload, so the connection shows
+     * the cause and not only the silence. Best effort: without a network the
+     * report cannot go either, and the server's own two-week check remains.
+     */
+    private suspend fun reportFailure(links: List<Sb1Link>, message: String) {
+        for (link in links) {
+            try {
+                apiService.reportBankDeviceError(
+                    link.ledgerId, link.connectionId, PushDeviceErrorRequest(message.take(500))
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Nothing more to do from here
+            }
+        }
+    }
+
     // ─── Sync ────────────────────────────────────────────────────────────────
 
     suspend fun syncAll(): SyncOutcome = withContext(Dispatchers.IO) {
@@ -475,17 +536,22 @@ class BankSyncRepository @Inject constructor(
             var imported = 0
 
             for (link in store.links()) {
-                try {
+                val problem = try {
                     imported += syncLink(link, accounts, connections)
+                    null
                 } catch (e: BankSyncException) {
                     // This account's own trouble. The others can still go through.
-                    problems += "${link.accountName}: ${e.message}"
+                    e.message ?: "Ukjent feil"
                 } catch (e: HttpException) {
-                    problems += "${link.accountName}: ${e.bankSyncMessage()}"
+                    e.bankSyncMessage()
                 } catch (e: Sb1HttpException) {
                     // A bank that is down or busy is the same for every account
                     if (e.status == 401 || e.status == 429 || e.status >= 500) throw e
-                    problems += "${link.accountName}: ${e.message}"
+                    e.message ?: "Banken svarte med en feil"
+                }
+                if (problem != null) {
+                    problems += "${link.accountName}: $problem"
+                    reportFailure(listOf(link), problem)
                 }
             }
 
@@ -500,14 +566,17 @@ class BankSyncRepository @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: NeedsLoginException) {
+            reportFailure(store.links(), e.message ?: "Innloggingen i banken er utløpt.")
             SyncOutcome.NeedsLogin
         } catch (e: Sb1HttpException) {
             val message = e.message ?: "Banken svarte med en feil"
             store.saveSyncError(message)
+            reportFailure(store.links(), message)
             SyncOutcome.Failed(message, retryable = e.status == 429 || e.status >= 500)
         } catch (e: Exception) {
             val message = e.bankSyncMessage()
             store.saveSyncError(message)
+            reportFailure(store.links(), message)
             SyncOutcome.Failed(message, retryable = e is IOException)
         }
     }
@@ -605,6 +674,8 @@ class BankSyncRepository @Inject constructor(
         private val JSON = "application/json".toMediaType()
 
         private const val SYNC_INTERVAL_HOURS = 12L
+        private const val OPEN_WORK_NAME = "bank_sync_on_open"
+        private const val OPEN_TRIGGER_PAUSE_MS = 30 * 60 * 1000L
         private const val OVERLAP_DAYS = 14L
         private const val DEFAULT_HISTORY_DAYS = 30L
         private const val MAX_HISTORY_YEARS = 5L

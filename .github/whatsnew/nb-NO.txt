@@ -1,3 +1,1 @@
-Nytt i denne versjonen:
-- Oppdater investeringer fra skjermbilde: last opp kontooversikten fra Kron, Nordnet eller lignende, så leser AI-en verdiene og bokfører verdiendringen per konto. Koblingene huskes til neste gang. Krever Premium eller egen AI-nøkkel.
-- Fakturaer viser kontonummer, KID og beløp med kopiknapper.
+Banksynk fra telefonen (SpareBank 1) kjører nå også når du åpner appen, hvis det er mer enn 12 timer siden sist. Noen telefoner stopper bakgrunnsjobber etter en stund, og da holder det å åpne appen innimellom. Hvis synken feiler, for eksempel fordi innloggingen i banken er utløpt, vises årsaken nå også på bankkoblingen på nettsiden og i e-postvarselet.
