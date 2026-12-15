@@ -1,1 +1,3 @@
-Banksynk fra telefonen (SpareBank 1) kjører nå også når du åpner appen, hvis det er mer enn 12 timer siden sist. Noen telefoner stopper bakgrunnsjobber etter en stund, og da holder det å åpne appen innimellom. Hvis synken feiler, for eksempel fordi innloggingen i banken er utløpt, vises årsaken nå også på bankkoblingen på nettsiden og i e-postvarselet.
+Nytt: Les transaksjoner rett fra mobilbanken. Velg «Les fra skjermen» under Importer med AI, åpne banken og trykk på den flytende knappen for hvert bilde. Bildene lagres ikke på telefonen.
+
+Banksynk fra telefonen (SpareBank 1) kjører nå også når du åpner appen, hvis det er over 12 timer siden sist. Feiler synken, vises årsaken på bankkoblingen og i e-postvarselet.

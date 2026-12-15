@@ -1,6 +1,16 @@
 package eu.privatregnskap.app.ui.aiimport
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.media.projection.MediaProjectionManager
+import android.provider.Settings
+import eu.privatregnskap.app.capture.ScreenCaptureService
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import android.graphics.BitmapFactory
 import android.graphics.Bitmap
 import android.net.Uri
@@ -80,6 +90,52 @@ fun AiImportScreen(
         if (shots.isNotEmpty()) viewModel.addScreenshots(shots)
     }
 
+    // Reading the screen: Android's consent first, then the floating button
+    // over the bank app, and this app out of the way so the bank can be opened
+    val startCapture = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            ScreenCaptureService.start(context, result.resultCode, data)
+            context.findActivity()?.moveTaskToBack(true)
+        }
+    }
+    var askOverlay by remember { mutableStateOf(false) }
+    val onReadScreen: () -> Unit = {
+        if (!Settings.canDrawOverlays(context)) {
+            askOverlay = true
+        } else {
+            val manager = context.getSystemService(MediaProjectionManager::class.java)
+            startCapture.launch(manager.createScreenCaptureIntent())
+        }
+    }
+    if (askOverlay) {
+        AlertDialog(
+            onDismissRequest = { askOverlay = false },
+            title = { Text("Knapp over andre apper") },
+            text = {
+                Text(
+                    "For å lese skjermen mens mobilbanken er åpen, viser appen en liten knapp " +
+                        "over andre apper. Gi Privatregnskap lov til det på neste side, og kom " +
+                        "så tilbake hit."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askOverlay = false
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                    )
+                }) { Text("Åpne innstillinger") }
+            },
+            dismissButton = { TextButton(onClick = { askOverlay = false }) { Text("Avbryt") } }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -108,7 +164,8 @@ fun AiImportScreen(
                         pickImages.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
-                    }
+                    },
+                    onReadScreen = onReadScreen
                 )
                 AiImportStep.REVIEW -> ReviewStep(state, viewModel)
                 AiImportStep.DONE -> DoneStep(state, onImported)
@@ -137,6 +194,12 @@ fun AiImportScreen(
  * The picked image as bytes the server takes. Screenshots are PNG or JPEG
  * already; anything else (HEIC from the camera) is re-encoded as JPEG.
  */
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 internal fun readScreenshot(context: Context, uri: Uri, index: Int): Screenshot? = runCatching {
     val resolver = context.contentResolver
     val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
@@ -155,7 +218,8 @@ internal fun readScreenshot(context: Context, uri: Uri, index: Int): Screenshot?
 private fun InputStep(
     state: AiImportUiState,
     viewModel: AiImportViewModel,
-    onPickImages: () -> Unit
+    onPickImages: () -> Unit,
+    onReadScreen: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -227,6 +291,19 @@ private fun InputStep(
                     TextButton(onClick = { viewModel.clearScreenshots() }) { Text("Fjern") }
                 }
             }
+            OutlinedButton(
+                onClick = onReadScreen,
+                enabled = state.screenshotNames.size < MAX_SCREENSHOTS,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            ) { Text("Les fra skjermen") }
+            Text(
+                text = "Les fra skjermen: Appen legger seg bak, og en knapp vises over andre " +
+                    "apper. Åpne mobilbanken, trykk «Les skjerm» for hvert bilde og «Ferdig» " +
+                    "til slutt. Bildene lagres ikke på telefonen.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
             Text(
                 text = "Bildene kan overlappe; rader som går igjen telles én gang.",
                 style = MaterialTheme.typography.bodySmall,

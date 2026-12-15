@@ -3,6 +3,7 @@ package eu.privatregnskap.app.ui.aiimport
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import eu.privatregnskap.app.capture.ScreenCaptureHub
 import eu.privatregnskap.app.data.network.dto.AiImportCommitResponse
 import eu.privatregnskap.app.data.network.dto.AiImportCommitRow
 import eu.privatregnskap.app.data.network.dto.AiImportPreviewResponse
@@ -50,7 +51,8 @@ data class AiImportUiState(
 class AiImportViewModel @Inject constructor(
     private val repository: AiImportRepository,
     private val csvRepository: CsvImportRepository,
-    private val ledgerSelection: LedgerSelectionRepository
+    private val ledgerSelection: LedgerSelectionRepository,
+    private val captureHub: ScreenCaptureHub
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AiImportUiState())
@@ -61,6 +63,10 @@ class AiImportViewModel @Inject constructor(
     private var ledgerId: Int? = null
 
     init {
+        // Frames read off the screen while the bank app was in front
+        takeCaptures()
+        viewModelScope.launch { captureHub.finished.collect { takeCaptures() } }
+
         viewModelScope.launch {
             ledgerSelection.ensureLoaded()
             ledgerId = ledgerSelection.selected.value
@@ -99,6 +105,11 @@ class AiImportViewModel @Inject constructor(
                 error = if (shots.size > room) "Maks $MAX_SCREENSHOTS skjermbilder om gangen" else null
             )
         }
+    }
+
+    private fun takeCaptures() {
+        val shots = captureHub.takeAll()
+        if (shots.isNotEmpty()) addScreenshots(shots)
     }
 
     fun clearScreenshots() {
