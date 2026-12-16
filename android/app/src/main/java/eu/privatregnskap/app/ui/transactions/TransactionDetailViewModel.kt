@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.privatregnskap.app.data.network.dto.AttachmentResponse
+import eu.privatregnskap.app.data.network.dto.ProjectResponse
 import eu.privatregnskap.app.data.network.dto.TransactionResponse
 import eu.privatregnskap.app.data.repository.AttachmentRepository
 import eu.privatregnskap.app.data.repository.LedgerSelectionRepository
@@ -39,8 +40,34 @@ class TransactionDetailViewModel @Inject constructor(
     private val _oneOffError = MutableStateFlow<String?>(null)
     val oneOffError: StateFlow<String?> = _oneOffError.asStateFlow()
 
+    // Empty for most ledgers, and then the project card is not shown
+    private val _projects = MutableStateFlow<List<ProjectResponse>>(emptyList())
+    val projects: StateFlow<List<ProjectResponse>> = _projects.asStateFlow()
+
+    private val _projectError = MutableStateFlow<String?>(null)
+    val projectError: StateFlow<String?> = _projectError.asStateFlow()
+
     init {
         load()
+    }
+
+    fun setProject(projectId: Int?) {
+        val current = (_transaction.value as? UiState.Success)?.data ?: return
+        if (current.projectId == projectId) return
+        _transaction.value = UiState.Success(current.copy(projectId = projectId))
+        _projectError.value = null
+        viewModelScope.launch {
+            val ledgerId = ledgerSelection.selectedLedgerId.first()
+            transactionRepository.setProject(id = transactionId, projectId = projectId, ledgerId = ledgerId)
+                .onSuccess { updated ->
+                    val shown = (_transaction.value as? UiState.Success)?.data ?: updated
+                    _transaction.value = UiState.Success(shown.copy(projectId = updated.projectId))
+                }
+                .onFailure { e ->
+                    _transaction.value = UiState.Success(current)
+                    _projectError.value = e.message ?: "Kunne ikke lagre"
+                }
+        }
     }
 
     fun setOneOff(isOneOff: Boolean) {
@@ -72,6 +99,8 @@ class TransactionDetailViewModel @Inject constructor(
                     onSuccess = { UiState.Success(it) },
                     onFailure = { UiState.Error(it.message ?: "Kunne ikke hente transaksjonen") }
                 )
+            transactionRepository.getProjects(ledgerId = ledgerId)
+                .onSuccess { _projects.value = it }
             attachmentRepository
                 .getAttachments(ledgerId = ledgerId, transactionId = transactionId)
                 .onSuccess { _attachments.value = it }

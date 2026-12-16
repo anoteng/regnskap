@@ -1,5 +1,6 @@
-import api from './api.js?v=39';
-import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=39';
+import api from './api.js?v=40';
+import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect, showProjectPicker } from './projects.js?v=40';
+import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=40';
 
 function escapeHtml(text) {
     const div = document.createElement('div');
@@ -20,7 +21,9 @@ class TransactionsManager {
         await this.loadAccounts();
         await this.loadCategories();
         await this.loadBankAccounts();
+        this.projects = await loadProjects();
         this.populateAccountFilter();
+        this.populateProjectFilter();
         this.populateMonthFilter();
         if (!this._listenersAttached) {
             this.setupEventListeners();
@@ -73,6 +76,17 @@ class TransactionsManager {
         select.innerHTML = html;
     }
 
+    populateProjectFilter() {
+        const select = document.getElementById('filter-project');
+        if (!select) return;
+        // Hidden until the ledger has a project: most never will
+        select.style.display = this.projects.length ? '' : 'none';
+        const current = select.value;
+        select.innerHTML = '<option value="">Alle prosjekter</option>' + this.projects.map(p =>
+            `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+        select.value = current;
+    }
+
     populateMonthFilter() {
         const select = document.getElementById('filter-month');
         if (!select) return;
@@ -114,6 +128,10 @@ class TransactionsManager {
             this.loadTransactions();
         });
 
+        document.getElementById('filter-project')?.addEventListener('change', () => {
+            this.loadTransactions();
+        });
+
         document.getElementById('filter-month')?.addEventListener('change', (e) => {
             if (e.target.value) {
                 const [start, end] = e.target.value.split('|');
@@ -152,14 +170,17 @@ class TransactionsManager {
         const endDate = document.getElementById('filter-end-date').value;
         const accountId = document.getElementById('filter-account')?.value;
         const query = document.getElementById('filter-search')?.value.trim();
+        const projectId = document.getElementById('filter-project')?.value;
 
         const filters = { limit: this.pageLimit };
         if (startDate) filters.start_date = startDate;
         if (endDate) filters.end_date = endDate;
         if (accountId) filters.account_id = accountId;
         if (query) filters.q = query;
+        if (projectId) filters.project_id = projectId;
 
         const transactions = await api.getTransactions(filters);
+        this.lastTransactions = transactions;
         this.renderTransactions(transactions, { hasDateFilter: !!(startDate || endDate) });
     }
 
@@ -215,7 +236,7 @@ class TransactionsManager {
                     </button>
                 </td>
                 <td>${formatDate(transaction.transaction_date)}</td>
-                <td>${transaction.description}${transaction.is_one_off ? ' <span class="one-off-badge" title="Holdes utenfor anslaget for senere måneder">Engangsutgift</span>' : ''}</td>
+                <td>${transaction.description}${transaction.is_one_off ? ' <span class="one-off-badge" title="Holdes utenfor anslaget for senere måneder">Engangsutgift</span>' : ''}${projectBadge(transaction.project_id)}</td>
                 <td>${transaction.reference || '-'}</td>
                 <td><span class="status-badge status-${transaction.status?.toLowerCase() || 'posted'}">${transaction.status || 'POSTED'}</span></td>
                 <td class="amount">${totalDebit.toFixed(2)} kr</td>
@@ -225,6 +246,9 @@ class TransactionsManager {
                             title="Engangsutgifter teller den måneden de betales, men brukes ikke til å anslå senere måneder">
                         ${transaction.is_one_off ? 'Ikke engangsutgift' : 'Engangsutgift'}
                     </button>
+                    ${this.projects?.length ? `
+                        <button class="btn btn-sm btn-secondary" onclick="window.transactionsManager.pickProject(${transaction.id})">Prosjekt</button>
+                    ` : ''}
                     ${transaction.status !== 'DRAFT' ? `
                         <button class="btn btn-sm btn-secondary" onclick="window.transactionsManager.reverseTransaction(${transaction.id})">
                             Reverser
@@ -318,6 +342,7 @@ class TransactionsManager {
                     <label>Referanse</label>
                     <input type="text" id="trans-reference">
                 </div>
+                ${projectSelectGroup()}
 
                 <h3>Posteringer (dobbelt bokføring)</h3>
                 <div id="journal-entries">
@@ -438,6 +463,7 @@ class TransactionsManager {
                 journal_entries: entries,
                 category_ids: [],
                 status: draft ? 'DRAFT' : 'POSTED',
+                project_id: readProjectSelect() ?? null,
             });
 
             closeModal();
@@ -460,6 +486,12 @@ class TransactionsManager {
         } catch (error) {
             showError(error.message);
         }
+    }
+
+    pickProject(id) {
+        const transaction = (this.lastTransactions || []).find(t => t.id === id);
+        if (!transaction) return;
+        showProjectPicker(transaction, () => this.loadTransactions());
     }
 
     async toggleOneOff(id, isOneOff) {

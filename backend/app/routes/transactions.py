@@ -10,8 +10,8 @@ import json
 import re
 
 from backend.database import get_db
-from ..models import Transaction, JournalEntry, User, Ledger, BankAccount, Account, TransactionCategory, Receipt, ImportLog, CSVMapping, TransactionStatus, TransactionSource, BankTransaction, BankConnection, BankTransactionImportStatus
-from ..schemas import Transaction as TransactionSchema, TransactionCreate, TransactionOneOffUpdate, PaginatedTransactions, ChainSuggestionsResponse, ChainTransactionsRequest
+from ..models import Transaction, JournalEntry, User, Ledger, BankAccount, Account, TransactionCategory, Receipt, ImportLog, CSVMapping, TransactionStatus, TransactionSource, Project, BankTransaction, BankConnection, BankTransactionImportStatus
+from ..schemas import Transaction as TransactionSchema, TransactionCreate, TransactionOneOffUpdate, TransactionProjectUpdate, PaginatedTransactions, ChainSuggestionsResponse, ChainTransactionsRequest
 from ..auth import get_current_active_user, get_current_ledger
 from ..transaction_chaining import TransactionChainMatcher
 from ..posting_suggestions import suggestions_for_drafts
@@ -34,6 +34,18 @@ def _as_amount(text: str) -> Optional[Decimal]:
         return None
 
 
+def _valid_project_id(db: Session, ledger_id: int, project_id: Optional[int]) -> Optional[int]:
+    """The project id if it belongs to the ledger; None passes through"""
+    if project_id is None:
+        return None
+    exists = db.query(Project.id).filter(
+        Project.id == project_id, Project.ledger_id == ledger_id
+    ).first()
+    if not exists:
+        raise HTTPException(status_code=400, detail="Fant ikke prosjektet i dette regnskapet")
+    return project_id
+
+
 @router.get("/", response_model=List[TransactionSchema])
 def get_transactions(
     skip: int = 0,
@@ -42,6 +54,7 @@ def get_transactions(
     end_date: date = None,
     account_id: Optional[int] = None,
     q: Optional[str] = None,
+    project_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
     current_ledger: Ledger = Depends(get_current_ledger)
@@ -58,6 +71,8 @@ def get_transactions(
         query = query.filter(
             Transaction.journal_entries.any(JournalEntry.account_id == account_id)
         )
+    if project_id:
+        query = query.filter(Transaction.project_id == project_id)
 
     if q:
         # A transaction hides its identity in several places: the bank's own
@@ -119,6 +134,7 @@ def create_transaction(
         reference=transaction.reference,
         status=TransactionStatus[requested_status],
         is_one_off=bool(transaction.is_one_off),
+        project_id=_valid_project_id(db, current_ledger.id, transaction.project_id),
     )
     db.add(db_transaction)
     db.flush()
@@ -280,6 +296,9 @@ def update_transaction(
     db_transaction.reference = transaction.reference
     if transaction.is_one_off is not None:
         db_transaction.is_one_off = transaction.is_one_off
+    # Only a client that sends the field changes the project
+    if "project_id" in transaction.model_fields_set:
+        db_transaction.project_id = _valid_project_id(db, current_ledger.id, transaction.project_id)
 
     # Delete existing journal entries
     db.query(JournalEntry).filter(JournalEntry.transaction_id == transaction_id).delete()
@@ -327,6 +346,27 @@ def set_transaction_one_off(
     if not transaction:
         raise HTTPException(status_code=404, detail="Transaction not found")
     transaction.is_one_off = payload.is_one_off
+    db.commit()
+    db.refresh(transaction)
+    return transaction
+
+
+@router.put("/{transaction_id}/project", response_model=TransactionSchema)
+def set_transaction_project(
+    transaction_id: int,
+    payload: TransactionProjectUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+    current_ledger: Ledger = Depends(get_current_ledger)
+):
+    """Put a transaction in a project, or take it out with null"""
+    transaction = db.query(Transaction).filter(
+        Transaction.id == transaction_id,
+        Transaction.ledger_id == current_ledger.id
+    ).first()
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    transaction.project_id = _valid_project_id(db, current_ledger.id, payload.project_id)
     db.commit()
     db.refresh(transaction)
     return transaction

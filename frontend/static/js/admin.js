@@ -1,5 +1,5 @@
-import api from './api.js?v=39';
-import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=39';
+import api from './api.js?v=40';
+import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=40';
 
 class AdminManager {
     constructor() {

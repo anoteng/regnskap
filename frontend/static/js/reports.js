@@ -1,5 +1,6 @@
-import api from './api.js?v=39';
-import { formatCurrency, getTodayDate, getFirstDayOfMonth, getLastDayOfMonth } from './utils.js?v=39';
+import api from './api.js?v=40';
+import projectsManager from './projects.js?v=40';
+import { formatCurrency, getTodayDate, getFirstDayOfMonth, getLastDayOfMonth } from './utils.js?v=40';
 
 class ReportsManager {
     constructor() {
@@ -47,6 +48,9 @@ class ReportsManager {
             document.getElementById('balance-sheet-report').style.display = 'block';
         } else if (reportType === 'income-statement') {
             document.getElementById('income-statement-report').style.display = 'block';
+        } else if (reportType === 'projects') {
+            document.getElementById('projects-report').style.display = 'block';
+            projectsManager.init();
         }
 
         this.currentReport = reportType;

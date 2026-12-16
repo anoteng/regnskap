@@ -7,6 +7,8 @@ import eu.privatregnskap.app.data.network.dto.MarketValueCommitRequest
 import eu.privatregnskap.app.data.network.dto.MarketValueCommitResponse
 import eu.privatregnskap.app.data.network.dto.MarketValuePreviewResponse
 import eu.privatregnskap.app.data.network.dto.OneOffRequest
+import eu.privatregnskap.app.data.network.dto.ProjectRequest
+import eu.privatregnskap.app.data.network.dto.ProjectResponse
 import eu.privatregnskap.app.data.network.dto.AiImportCommitRequest
 import eu.privatregnskap.app.data.network.dto.AiImportCommitResponse
 import eu.privatregnskap.app.data.network.dto.AiImportPreviewResponse
@@ -160,6 +162,18 @@ interface ApiService {
         @Path("id") id: Int,
         @Body request: OneOffRequest
     ): TransactionResponse
+
+    @PUT("transactions/{id}/project")
+    suspend fun setTransactionProject(
+        @Header("X-Ledger-ID") ledgerId: Int? = null,
+        @Path("id") id: Int,
+        @Body request: ProjectRequest
+    ): TransactionResponse
+
+    @GET("projects/")
+    suspend fun getProjects(
+        @Header("X-Ledger-ID") ledgerId: Int? = null
+    ): List<ProjectResponse>
 
     @DELETE("transactions/{id}")
     suspend fun deleteTransaction(

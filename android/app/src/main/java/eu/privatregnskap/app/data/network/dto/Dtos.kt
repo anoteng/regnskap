@@ -62,12 +62,31 @@ data class TransactionResponse(
     @Json(name = "created_at") val createdAt: String? = null,
     @Json(name = "journal_entries") val journalEntries: List<JournalEntryResponse> = emptyList(),
     /** Counted in the month it is paid, kept out of later forecasts */
-    @Json(name = "is_one_off") val isOneOff: Boolean = false
+    @Json(name = "is_one_off") val isOneOff: Boolean = false,
+    /** Optional project (a holiday, a trip); most transactions have none */
+    @Json(name = "project_id") val projectId: Int? = null
 )
 
 @JsonClass(generateAdapter = true)
 data class OneOffRequest(
     @Json(name = "is_one_off") val isOneOff: Boolean
+)
+
+/** A null projectId is left out of the JSON, which the server reads as "no project" */
+@JsonClass(generateAdapter = true)
+data class ProjectRequest(
+    @Json(name = "project_id") val projectId: Int?
+)
+
+@JsonClass(generateAdapter = true)
+data class ProjectResponse(
+    val id: Int,
+    val name: String,
+    @Json(name = "project_type_id") val projectTypeId: Int,
+    @Json(name = "project_type_name") val projectTypeName: String,
+    @Json(name = "start_date") val startDate: String? = null,
+    @Json(name = "end_date") val endDate: String? = null,
+    @Json(name = "is_closed") val isClosed: Boolean = false
 )
 
 @JsonClass(generateAdapter = true)

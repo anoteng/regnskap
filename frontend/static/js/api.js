@@ -297,6 +297,47 @@ class API {
         return this.put(`/transactions/${id}/one-off`, { is_one_off: isOneOff });
     }
 
+    async setTransactionProject(id, projectId) {
+        return this.put(`/transactions/${id}/project`, { project_id: projectId });
+    }
+
+    async getProjects() {
+        return this.get('/projects/');
+    }
+
+    async createProject(data) {
+        return this.post('/projects/', data);
+    }
+
+    async updateProject(id, data) {
+        return this.put(`/projects/${id}`, data);
+    }
+
+    async deleteProject(id) {
+        return this.delete(`/projects/${id}`);
+    }
+
+    async getProjectTypes() {
+        return this.get('/projects/types');
+    }
+
+    async createProjectType(name) {
+        return this.post('/projects/types', { name });
+    }
+
+    async updateProjectType(id, name) {
+        return this.put(`/projects/types/${id}`, { name });
+    }
+
+    async deleteProjectType(id) {
+        return this.delete(`/projects/types/${id}`);
+    }
+
+    async getProjectReport(params = {}) {
+        const query = new URLSearchParams(params).toString();
+        return this.get(`/projects/report${query ? '?' + query : ''}`);
+    }
+
     async deleteTransaction(id) {
         return this.delete(`/transactions/${id}`);
     }

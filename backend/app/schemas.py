@@ -252,10 +252,80 @@ class TransactionCreate(TransactionBase):
     status: Optional[str] = 'POSTED'
     # Left out by older clients; the stored flag is kept then
     is_one_off: Optional[bool] = None
+    # Optional. Left out keeps the stored project; an explicit null clears it
+    project_id: Optional[int] = None
 
 
 class TransactionOneOffUpdate(BaseModel):
     is_one_off: bool
+
+
+class TransactionProjectUpdate(BaseModel):
+    # None takes the transaction out of its project
+    project_id: Optional[int] = None
+
+
+class ProjectTypeCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+
+class ProjectTypeOut(BaseModel):
+    id: int
+    name: str
+    project_count: int = 0
+
+
+class ProjectCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=150)
+    project_type_id: int
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    is_closed: bool = False
+
+
+class ProjectOut(BaseModel):
+    id: int
+    name: str
+    project_type_id: int
+    project_type_name: str
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    is_closed: bool
+    transaction_count: int = 0
+    total_expense: Decimal = Decimal("0")
+
+
+class ProjectReportAccount(BaseModel):
+    account_number: str
+    account_name: str
+    amount: Decimal
+
+
+class ProjectReportLine(BaseModel):
+    id: int
+    name: str
+    project_type_id: int
+    project_type_name: str
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    is_closed: bool
+    total_expense: Decimal
+    days: Optional[int] = None
+    per_day: Optional[Decimal] = None
+    accounts: List[ProjectReportAccount] = []
+
+
+class ProjectTypeYear(BaseModel):
+    project_type_id: int
+    project_type_name: str
+    year: int
+    total_expense: Decimal
+    project_count: int
+
+
+class ProjectReport(BaseModel):
+    projects: List[ProjectReportLine]
+    by_type_year: List[ProjectTypeYear]
 
 
 class Transaction(TransactionBase):
@@ -268,6 +338,7 @@ class Transaction(TransactionBase):
     source_reference: Optional[str] = None  # External transaction ID if from bank sync
     # Counted when paid, kept out of the forecasts of later months
     is_one_off: bool = False
+    project_id: Optional[int] = None
     created_at: datetime
     journal_entries: List[JournalEntry] = []
 

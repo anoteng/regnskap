@@ -1,5 +1,6 @@
-import api from './api.js?v=39';
-import { showModal, closeModal, showError, showSuccess } from './utils.js?v=39';
+import api from './api.js?v=40';
+import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect } from './projects.js?v=40';
+import { showModal, closeModal, showError, showSuccess } from './utils.js?v=40';
 
 class PostingQueueManager {
     constructor() {
@@ -28,6 +29,7 @@ class PostingQueueManager {
             this.totalCount = response.total;
             this.suggestions = response.suggestions || {};
             this.accounts = await api.getAccounts();
+            await loadProjects();
 
             // Fetch chain suggestions
             try {
@@ -149,7 +151,7 @@ class PostingQueueManager {
                 </td>
                 <td>${transaction.transaction_date}</td>
                 <td>
-                    ${transaction.description}
+                    ${transaction.description}${projectBadge(transaction.project_id)}
                     ${!canPost ? `<br><small style="color: var(--danger-color);">⚠ ${!balanced ? 'Ikke balansert' : 'Mangler posteringer'}</small>` : ''}
                 </td>
                 <td>${transaction.reference || '-'}</td>
@@ -321,6 +323,7 @@ class PostingQueueManager {
                     <label>Referanse</label>
                     <input type="text" id="trans-reference" value="${transaction.reference || ''}">
                 </div>
+                ${projectSelectGroup(transaction.project_id || null)}
 
                 <h4>Posteringer</h4>
 
@@ -611,13 +614,18 @@ class PostingQueueManager {
             return;
         }
 
+        const payload = {
+            transaction_date: date,
+            description: description,
+            reference: reference || null,
+            journal_entries: journalEntries
+        };
+        // Left out when no dropdown was shown, so the stored project stays
+        const projectId = readProjectSelect();
+        if (projectId !== undefined) payload.project_id = projectId;
+
         try {
-            await api.updateTransaction(id, {
-                transaction_date: date,
-                description: description,
-                reference: reference || null,
-                journal_entries: journalEntries
-            });
+            await api.updateTransaction(id, payload);
 
             closeModal();
             showSuccess('Transaksjon oppdatert');

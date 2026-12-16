@@ -18,6 +18,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -29,6 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +46,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.privatregnskap.app.data.network.dto.AttachmentResponse
 import eu.privatregnskap.app.data.network.dto.JournalEntryResponse
+import eu.privatregnskap.app.data.network.dto.ProjectResponse
 import eu.privatregnskap.app.data.network.dto.TransactionResponse
 import eu.privatregnskap.app.ui.auth.UiState
 import kotlin.math.abs
@@ -52,6 +61,8 @@ fun TransactionDetailScreen(
     val state by viewModel.transaction.collectAsStateWithLifecycle()
     val attachments by viewModel.attachments.collectAsStateWithLifecycle()
     val oneOffError by viewModel.oneOffError.collectAsStateWithLifecycle()
+    val projects by viewModel.projects.collectAsStateWithLifecycle()
+    val projectError by viewModel.projectError.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -97,6 +108,14 @@ fun TransactionDetailScreen(
                             error = oneOffError,
                             onChange = viewModel::setOneOff
                         )
+                        if (projects.isNotEmpty()) {
+                            ProjectCard(
+                                projects = projects,
+                                selectedId = s.data.projectId,
+                                error = projectError,
+                                onSelect = viewModel::setProject
+                            )
+                        }
                         EntriesCard(s.data.journalEntries)
                         AttachmentsCard(attachments)
                         Spacer(modifier = Modifier.height(16.dp))
@@ -134,6 +153,85 @@ private fun HeaderCard(transaction: TransactionResponse) {
             }
             transaction.createdAt?.let { DetailRow("Registrert", formatDateTime(it)) }
             if (transaction.isReconciled) DetailRow("Avstemt", "Ja")
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ProjectCard(
+    projects: List<ProjectResponse>,
+    selectedId: Int?,
+    error: String?,
+    onSelect: (Int?) -> Unit
+) {
+    // Closed projects stay out of the list, except the one already chosen
+    val choices = projects.filter { !it.isClosed || it.id == selectedId }
+    val selected = projects.firstOrNull { it.id == selectedId }
+    var expanded by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(text = "Prosjekt", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = "Valgfritt. Samler kostnadene til en ferie eller reise på tvers av kontoene.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                OutlinedTextField(
+                    value = selected?.name ?: "Ingen",
+                    onValueChange = {},
+                    readOnly = true,
+                    singleLine = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth()
+                )
+                ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Ingen") },
+                        onClick = {
+                            expanded = false
+                            onSelect(null)
+                        }
+                    )
+                    choices.forEach { project ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(project.name)
+                                    Text(
+                                        text = project.projectTypeName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            },
+                            onClick = {
+                                expanded = false
+                                onSelect(project.id)
+                            }
+                        )
+                    }
+                }
+            }
+            error?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
         }
     }
 }

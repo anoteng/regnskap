@@ -336,10 +336,13 @@ class Transaction(Base):
     # A one-off expense (a holiday, a deposit) is counted in the month it is
     # paid but kept out of the history that forecasts later months
     is_one_off = Column(Boolean, nullable=False, default=False, server_default="0")
+    # Optional: most transactions belong to no project
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     ledger = relationship("Ledger", back_populates="transactions")
+    project = relationship("Project")
     creator = relationship("User", foreign_keys=[created_by])
     journal_entries = relationship("JournalEntry", back_populates="transaction", cascade="all, delete-orphan")
     receipts = relationship("Receipt", back_populates="transaction", cascade="all, delete-orphan")
@@ -374,6 +377,34 @@ class Category(Base):
 
     ledger = relationship("Ledger", back_populates="categories")
     transactions = relationship("Transaction", secondary="transaction_categories", back_populates="categories")
+
+
+class ProjectType(Base):
+    """A grouping of projects for analysis, e.g. holidays or trips home."""
+    __tablename__ = "project_types"
+
+    id = Column(Integer, primary_key=True, index=True)
+    ledger_id = Column(Integer, ForeignKey("ledgers.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(100), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (UniqueConstraint("ledger_id", "name", name="uq_project_type_name"),)
+
+
+class Project(Base):
+    """A trip or undertaking whose costs are followed across accounts."""
+    __tablename__ = "projects"
+
+    id = Column(Integer, primary_key=True, index=True)
+    ledger_id = Column(Integer, ForeignKey("ledgers.id", ondelete="CASCADE"), nullable=False, index=True)
+    project_type_id = Column(Integer, ForeignKey("project_types.id"), nullable=False, index=True)
+    name = Column(String(150), nullable=False)
+    start_date = Column(Date, nullable=True)
+    end_date = Column(Date, nullable=True)
+    is_closed = Column(Boolean, nullable=False, default=False, server_default="0")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    project_type = relationship("ProjectType")
 
 
 class TransactionCategory(Base):

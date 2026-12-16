@@ -1,3 +1,5 @@
-Nytt: Les transaksjoner rett fra mobilbanken. Velg «Les fra skjermen» under Importer med AI, åpne banken og trykk på den flytende knappen for hvert bilde. Bildene lagres ikke på telefonen.
+Nytt: Prosjekter. Sett et valgfritt prosjekt på et bilag, for eksempel en ferie, og følg hva den kostet på tvers av kontoene. Prosjekter opprettes på nettsiden under Rapporter.
 
-Banksynk fra telefonen (SpareBank 1) kjører nå også når du åpner appen, hvis det er over 12 timer siden sist. Feiler synken, vises årsaken på bankkoblingen og i e-postvarselet.
+Les transaksjoner rett fra mobilbanken: velg «Les fra skjermen» under Importer med AI og trykk på den flytende knappen for hvert bilde. Bildene lagres ikke.
+
+Banksynk fra telefonen kjører også når du åpner appen, og feil vises på bankkoblingen.

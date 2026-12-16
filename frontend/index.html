@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#2563eb">
     <title>Privatregnskap.eu - Personlig Bokføring</title>
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="/static/css/styles.css?v=10">
+    <link rel="stylesheet" href="/static/css/styles.css?v=11">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" defer></script>
 </head>
@@ -349,6 +349,9 @@
                         <select id="filter-account" style="min-width: 200px;">
                             <option value="">Alle kontoer</option>
                         </select>
+                        <select id="filter-project" style="min-width: 160px; display: none;">
+                            <option value="">Alle prosjekter</option>
+                        </select>
                         <select id="filter-month" style="min-width: 160px;">
                             <option value="">Velg periode...</option>
                         </select>
@@ -519,6 +522,7 @@
                     <div class="reports-tabs">
                         <button class="tab-btn active" data-report="balance-sheet">Balanse</button>
                         <button class="tab-btn" data-report="income-statement">Resultat</button>
+                        <button class="tab-btn" data-report="projects">Prosjekter</button>
                     </div>
 
                     <div id="balance-sheet-report" class="report-content">
@@ -541,6 +545,20 @@
                             <button id="generate-income-btn" class="btn btn-secondary">Generer</button>
                         </div>
                         <div id="income-statement-content"></div>
+                    </div>
+
+                    <div id="projects-report" class="report-content" style="display: none;">
+                        <h2>Prosjekter</h2>
+                        <p class="subtitle">Følg kostnadene til en ferie eller reise på tvers av kontoene. Prosjekt settes valgfritt på bilaget.</p>
+                        <div class="report-filters">
+                            <button id="new-project-btn" class="btn btn-primary">Nytt prosjekt</button>
+                            <button id="new-project-type-btn" class="btn btn-secondary">Ny prosjekttype</button>
+                            <label>År:</label>
+                            <select id="project-report-year"><option value="">Alle år</option></select>
+                        </div>
+                        <h3>Prosjekttyper</h3>
+                        <div id="project-types-list"></div>
+                        <div id="projects-report-content"></div>
                     </div>
                 </div>
 
@@ -762,6 +780,6 @@
     </div>
 
     <script src="/static/js/passkey.js?v=7"></script>
-    <script type="module" src="/static/js/main.js?v=39"></script>
+    <script type="module" src="/static/js/main.js?v=40"></script>
 </body>
 </html>

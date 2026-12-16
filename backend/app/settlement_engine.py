@@ -539,6 +539,7 @@ def calculate_settlement(
             JournalEntry.account_id,
             (JournalEntry.debit - JournalEntry.credit).label("amount"),
             Transaction.is_one_off,
+            Transaction.project_id,
         )
         .join(JournalEntry, JournalEntry.transaction_id == Transaction.id)
         .join(Account, Account.id == JournalEntry.account_id)
@@ -593,14 +594,16 @@ def calculate_settlement(
     one_off_by_month: dict[int, Decimal] = defaultdict(lambda: ZERO)
     seen_tx_month: set[tuple[str, int]] = set()
 
-    for tx_id, tx_date, description, account_id, amount, is_one_off in rows:
+    for tx_id, tx_date, description, account_id, amount, is_one_off, project_id in rows:
         amount = Decimal(amount or 0)
         idx = _month_index(tx_date)
         if account_id in excluded_ids:
             if idx == target_idx:
                 excluded_booked += amount
             continue
-        if is_one_off or account_id in one_off_account_ids:
+        # A project (a holiday, a trip) is a one-off too: paid that month,
+        # never the shape of an ordinary one
+        if is_one_off or project_id or account_id in one_off_account_ids:
             if idx == target_idx:
                 one_off_booked += amount
             else:
