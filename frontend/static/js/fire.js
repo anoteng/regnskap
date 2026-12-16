@@ -1,5 +1,5 @@
-import api from './api.js?v=40';
-import { formatCurrency, showError, showSuccess, showModal, closeModal } from './utils.js?v=40';
+import api from './api.js?v=41';
+import { formatCurrency, showError, showSuccess, showModal, closeModal } from './utils.js?v=41';
 
 const KINDS = {
     LOAN: 'Lån',

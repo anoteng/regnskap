@@ -296,6 +296,7 @@ class ProjectOut(BaseModel):
 
 
 class ProjectReportAccount(BaseModel):
+    account_id: Optional[int] = None
     account_number: str
     account_name: str
     amount: Decimal

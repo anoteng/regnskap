@@ -210,6 +210,7 @@ def project_report(
 
     by_account = base.with_entities(
         Transaction.project_id,
+        Account.id,
         Account.account_number,
         Account.account_name,
         _expense_amount(),
@@ -217,12 +218,12 @@ def project_report(
 
     accounts = defaultdict(list)
     totals = defaultdict(lambda: Decimal("0"))
-    for project_id, number, name, amount in by_account:
+    for project_id, acc_id, number, name, amount in by_account:
         amount = Decimal(amount or 0)
         if amount == 0:
             continue
         accounts[project_id].append(ProjectReportAccount(
-            account_number=number, account_name=name, amount=amount
+            account_id=acc_id, account_number=number, account_name=name, amount=amount
         ))
         totals[project_id] += amount
 
@@ -282,6 +283,56 @@ def project_report(
     by_type_year.sort(key=lambda r: (-r.year, r.project_type_name))
 
     return ProjectReport(projects=lines, by_type_year=by_type_year)
+
+
+@router.get("/drilldown")
+def project_drilldown(
+    project_id: Optional[int] = None,
+    account_id: Optional[int] = None,
+    project_type_id: Optional[int] = None,
+    year: Optional[int] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+    current_ledger: Ledger = Depends(get_current_ledger),
+):
+    """The expense lines behind a sum in the project report"""
+    if not project_id and not project_type_id:
+        raise HTTPException(status_code=400, detail="project_id eller project_type_id mangler")
+
+    query = _expense_query(db, current_ledger.id).join(
+        Project, Project.id == Transaction.project_id
+    )
+    if project_id:
+        query = query.filter(Transaction.project_id == project_id)
+    if project_type_id:
+        query = query.filter(Project.project_type_id == project_type_id)
+    if account_id:
+        query = query.filter(JournalEntry.account_id == account_id)
+    if year:
+        query = query.filter(extract("year", Transaction.transaction_date) == year)
+
+    rows = query.with_entities(
+        Transaction.id,
+        Transaction.transaction_date,
+        Transaction.description,
+        Project.name,
+        Account.account_number,
+        Account.account_name,
+        JournalEntry.debit,
+        JournalEntry.credit,
+    ).order_by(Transaction.transaction_date, Transaction.id).all()
+
+    return [{
+        "id": r.id,
+        "date": r.transaction_date.isoformat(),
+        "description": r.description,
+        "project_name": r.name,
+        "account_number": r.account_number,
+        "account_name": r.account_name,
+        "debit": float(r.debit or 0),
+        "credit": float(r.credit or 0),
+        "amount": float((r.debit or 0) - (r.credit or 0)),
+    } for r in rows]
 
 
 # ----------------------------------------------------------------------

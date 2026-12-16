@@ -1,5 +1,5 @@
-import api from './api.js?v=40';
-import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=40';
+import api from './api.js?v=41';
+import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=41';
 
 function escapeHtml(text) {
     const div = document.createElement('div');
@@ -163,13 +163,18 @@ class ProjectsManager {
             return;
         }
         const byId = Object.fromEntries(this.projects.map(p => [p.id, p]));
+        this._reportYear = year || null;
+        // A sum with lines behind it opens them, like in the budget view
+        const link = (amount, args, label) => Number(amount) !== 0
+            ? `<a href="#" class="drilldown-link" onclick='projectsManager.showDrilldown(${JSON.stringify(args)}, ${JSON.stringify(label).replace(/'/g, "&#39;")}); return false;'>${formatCurrency(amount)}</a>`
+            : formatCurrency(amount);
 
         const typeRows = report.by_type_year.map(r => `
             <tr>
                 <td>${r.year}</td>
                 <td>${escapeHtml(r.project_type_name)}</td>
                 <td style="text-align: right;">${r.project_count}</td>
-                <td class="amount">${formatCurrency(r.total_expense)}</td>
+                <td class="amount">${link(r.total_expense, { project_type_id: r.project_type_id, year: r.year }, `${r.project_type_name} ${r.year}`)}</td>
             </tr>`).join('');
 
         const projectRows = report.projects.map(p => {
@@ -181,7 +186,7 @@ class ProjectsManager {
                 <tr>
                     <td>${escapeHtml(a.account_number)}</td>
                     <td>${escapeHtml(a.account_name)}</td>
-                    <td class="amount">${formatCurrency(a.amount)}</td>
+                    <td class="amount">${a.account_id ? link(a.amount, { project_id: p.id, account_id: a.account_id }, `${p.name}: ${a.account_number} ${a.account_name}`) : formatCurrency(a.amount)}</td>
                 </tr>`).join('') || '<tr><td colspan="3">Ingen kostnader bokført ennå</td></tr>';
             return `
             <tr class="transaction-row">
@@ -192,7 +197,7 @@ class ProjectsManager {
                 <td>${escapeHtml(p.project_type_name)}</td>
                 <td>${period}</td>
                 <td style="text-align: right;">${meta ? meta.transaction_count : ''}</td>
-                <td class="amount">${formatCurrency(p.total_expense)}</td>
+                <td class="amount">${link(p.total_expense, { project_id: p.id }, p.name)}</td>
                 <td class="amount">${p.per_day != null ? formatCurrency(p.per_day) : '-'}</td>
                 <td>
                     <button class="btn btn-sm btn-secondary" onclick="projectsManager.showProjectModal(${p.id})">Endre</button>
@@ -239,6 +244,56 @@ class ProjectsManager {
                 </table>` : '<p class="text-muted">Ingen prosjekter ennå.</p>'}
             </div>
             <p class="text-muted">Kostnader er bokførte utgifter på bilag merket med prosjektet. Bilag i posteringskøen telles ikke før de er postert.</p>`;
+    }
+
+    async showDrilldown(args, label) {
+        const params = { ...args };
+        // Follow the year chosen above the report, so the lines add up to the sum clicked
+        if (this._reportYear && !params.year) params.year = this._reportYear;
+        let lines;
+        try {
+            lines = await api.getProjectDrilldown(params);
+        } catch (error) {
+            showError('Kunne ikke laste transaksjoner: ' + error.message);
+            return;
+        }
+        const showProject = !args.project_id;
+        const showAccount = !args.account_id;
+        let total = 0;
+        const rows = lines.map(l => {
+            total += l.amount;
+            return `<tr>
+                <td style="white-space: nowrap;">${formatDate(l.date)}</td>
+                <td>${escapeHtml(l.description)}</td>
+                ${showProject ? `<td>${escapeHtml(l.project_name)}</td>` : ''}
+                ${showAccount ? `<td>${escapeHtml(l.account_number)} ${escapeHtml(l.account_name)}</td>` : ''}
+                <td style="text-align: right;">${formatCurrency(l.amount)}</td>
+            </tr>`;
+        }).join('');
+        const cols = 3 + (showProject ? 1 : 0) + (showAccount ? 1 : 0);
+        const content = `
+            <div style="max-height: 70vh; overflow-y: auto;">
+                <p style="color: gray; margin-bottom: 1rem;">${lines.length} posteringer</p>
+                <table class="data-table" style="width: 100%; font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Dato</th>
+                            <th>Beskrivelse</th>
+                            ${showProject ? '<th>Prosjekt</th>' : ''}
+                            ${showAccount ? '<th>Konto</th>' : ''}
+                            <th style="text-align: right;">Beløp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows || `<tr><td colspan="${cols}">Ingen transaksjoner</td></tr>`}
+                        <tr style="border-top: 2px solid var(--border-color, #ccc); font-weight: bold;">
+                            <td colspan="${cols - 1}">Sum</td>
+                            <td style="text-align: right;">${formatCurrency(total)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>`;
+        showModal(`${escapeHtml(label)}${params.year ? ' — ' + params.year : ''}`, content);
     }
 
     toggle(id) {

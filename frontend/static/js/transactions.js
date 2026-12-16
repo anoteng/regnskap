@@ -1,6 +1,6 @@
-import api from './api.js?v=40';
-import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect, showProjectPicker } from './projects.js?v=40';
-import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=40';
+import api from './api.js?v=41';
+import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect, showProjectPicker } from './projects.js?v=41';
+import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=41';
 
 function escapeHtml(text) {
     const div = document.createElement('div');

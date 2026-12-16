@@ -1,4 +1,4 @@
-import api from './api.js?v=40';
+import api from './api.js?v=41';
 
 // Until Vipps is in place, upgrades and trial months are handled by email
 export const CONTACT_EMAIL = 'privacy@privatregnskap.eu';

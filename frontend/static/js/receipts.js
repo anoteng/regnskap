@@ -1,6 +1,6 @@
-import api from './api.js?v=40';
-import { CONTACT_EMAIL } from './subscription.js?v=40';
-import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=40';
+import api from './api.js?v=41';
+import { CONTACT_EMAIL } from './subscription.js?v=41';
+import { showModal, closeModal, showError, showSuccess, formatDate } from './utils.js?v=41';
 
 function escapeHtml(text) {
     return String(text ?? '').replace(/[&<>"']/g, c => ({

@@ -333,6 +333,11 @@ class API {
         return this.delete(`/projects/types/${id}`);
     }
 
+    async getProjectDrilldown(params = {}) {
+        const query = new URLSearchParams(params).toString();
+        return this.get(`/projects/drilldown?${query}`);
+    }
+
     async getProjectReport(params = {}) {
         const query = new URLSearchParams(params).toString();
         return this.get(`/projects/report${query ? '?' + query : ''}`);
