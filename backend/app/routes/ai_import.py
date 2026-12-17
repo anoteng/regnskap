@@ -114,7 +114,9 @@ falls on that weekday.
 For each transaction give:
 - "date": YYYY-MM-DD, the date shown on the row
 - "description": the text as the bank shows it, without any reserved/pending marker
-- "amount": the amount in the account's currency (NOK), always positive, as a number
+- "amount": the amount in Norwegian kroner (NOK), always positive, as a number
+- "foreign_amount" and "foreign_currency": when the row also shows the amount in another \
+currency (EUR, USD, ...), that amount (positive) and its ISO code. Otherwise null.
 - "direction": "out" when money is spent or leaves (purchase, withdrawal, fee, interest \
 charged), "in" when money comes in (payment to the card, refund, discount, deposit, salary)
 - "reserved": true when the row is not yet booked: marked "Reservert", "Reservert \
@@ -126,7 +128,13 @@ A row that looks different from the booked rows around it in one of these ways i
 even when no label says so; when in doubt, call it reserved, since the bank will send it \
 again once it is booked.
 
-When a row shows an amount in a foreign currency and also in NOK, use the NOK amount.
+When a row shows an amount in a foreign currency and also in NOK, "amount" is always the \
+NOK amount and the foreign one goes in "foreign_amount". The NOK amount often has no \
+currency mark at all: in DNB's app the foreign amount is the small grey line with a symbol \
+("-70,40 €") and the NOK amount is the larger bold number under it ("-775,74"). Any amount \
+shown with €, $, EUR, USD or another code that is not NOK is a foreign amount, never \
+"amount". If a row shows only a foreign amount, give it as "foreign_amount" and set \
+"amount" to null.
 When the text has separate columns for money in and money out ("Inn"/"Ut"), the column \
 decides the direction. A minus sign means out, unless the columns say otherwise.
 Skip headers, balances, sums, available credit and anything that is not a transaction.
@@ -171,10 +179,20 @@ def _clean_rows(found: list) -> List[dict]:
     for item in found or []:
         try:
             day = date.fromisoformat(str(item["date"]))
-            amount = abs(Decimal(str(item["amount"]))).quantize(Decimal("0.01"))
-        except (KeyError, ValueError, InvalidOperation):
+        except (KeyError, ValueError):
             continue
-        if amount == 0:
+        amount = _money(item.get("amount"))
+        foreign = _money(item.get("foreign_amount"))
+        currency = str(item.get("foreign_currency") or "").strip().upper()
+        if currency in ("", "NOK", "KR"):
+            foreign = None
+        # The model sometimes copies the foreign figure into "amount". A NOK
+        # amount equal to the foreign one is all but impossible, so treat it as
+        # unread and let the user check it rather than book euros as kroner.
+        unsure = amount is None or (foreign is not None and amount == foreign)
+        if unsure:
+            amount = amount or foreign
+        if not amount:
             continue
         direction = "in" if str(item.get("direction")).lower() == "in" else "out"
         description = str(item.get("description") or "").strip()
@@ -187,8 +205,25 @@ def _clean_rows(found: list) -> List[dict]:
             "amount": amount,
             "direction": direction,
             "reserved": reserved,
+            "unsure": unsure,
+            "foreign": f"{foreign} {currency}" if foreign is not None else None,
         })
     return rows
+
+
+def _plain(value) -> str:
+    text = str(value).replace(" ", "").replace("\u00a0", "")
+    return text.replace(",", ".") if "." not in text else text.replace(",", "")
+
+
+def _money(value) -> Optional[Decimal]:
+    if value is None:
+        return None
+    try:
+        amount = abs(Decimal(_plain(value))).quantize(Decimal("0.01"))
+    except (ValueError, InvalidOperation):
+        return None
+    return amount or None
 
 
 def _bank_account(db: Session, ledger: Ledger, bank_account_id: int) -> BankAccount:
@@ -245,6 +280,9 @@ def _judge(rows: List[dict], existing: List[dict]) -> None:
         if row["reserved"]:
             row["status"] = "reserved"
             continue
+        if row.get("unsure"):
+            row["status"] = "check"
+            continue
         held = pool.get((row["date"], _side(row["direction"]), row["amount"]))
         if held:
             row["status"] = "duplicate"
@@ -272,6 +310,8 @@ def _out(row: dict) -> dict:
         "amount": str(row["amount"]),
         "direction": row["direction"],
         "status": row["status"],
+        # Additive: the amount in the row's own currency, when it showed one
+        "foreign_amount": row.get("foreign"),
         "match": {
             "transaction_id": match["id"],
             "date": match["date"].isoformat(),
@@ -297,6 +337,7 @@ async def preview(
     - duplicate: the account already has this date, direction and amount
     - possible: the same amount and direction a few days off; the user decides
     - reserved: not yet booked by the bank, never imported
+    - check: the NOK amount could not be told from the foreign one; not chosen
     """
     api_key = resolve_ai_api_key(current_user, db, settings.anthropic_api_key)
     bank_account = _bank_account(db, current_ledger, bank_account_id)
@@ -353,10 +394,19 @@ async def preview(
         days = [r["date"] for r in rows]
         _judge(rows, _existing(db, account.id, min(days), max(days)))
 
+    notes = result.get("notes")
+    unsure = sum(1 for r in rows if r["status"] == "check")
+    if unsure:
+        warning = (
+            f"Sjekk beløpet på {unsure} rad(er): fant ikke et kronebeløp som skiller seg "
+            "fra valutabeløpet. De er ikke valgt."
+        )
+        notes = f"{warning} {notes}" if notes else warning
+
     return {
         "bank_account_id": bank_account.id,
         "account": {"number": account.account_number, "name": account.account_name},
-        "notes": result.get("notes"),
+        "notes": notes,
         "transactions": [_out(r) for r in rows],
     }
 

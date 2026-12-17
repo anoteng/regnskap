@@ -1,6 +1,6 @@
-import api from './api.js?v=41';
-import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect, showProjectPicker } from './projects.js?v=41';
-import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=41';
+import api from './api.js?v=42';
+import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect, showProjectPicker } from './projects.js?v=42';
+import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=42';
 
 function escapeHtml(text) {
     const div = document.createElement('div');
@@ -618,12 +618,16 @@ class TransactionsManager {
             possible: '<span class="badge" style="background: #fef3c7; color: #92400e;">Mulig duplikat</span>',
             duplicate: '<span class="badge" style="background: #e5e7eb; color: #374151;">Finnes</span>',
             reserved: '<span class="badge" style="background: #e5e7eb; color: #374151;">Reservert</span>',
+            check: '<span class="badge" style="background: #fee2e2; color: #991b1b;">Sjekk beløpet</span>',
         };
-        const counts = { new: 0, possible: 0, duplicate: 0, reserved: 0 };
+        const counts = { new: 0, possible: 0, duplicate: 0, reserved: 0, check: 0 };
         result.transactions.forEach(t => counts[t.status]++);
 
         const rows = result.transactions.map((t, i) => {
             const amount = parseFloat(t.amount) * (t.direction === 'in' ? 1 : -1);
+            const foreign = t.foreign_amount
+                ? `<div style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHtml(t.foreign_amount)}</div>`
+                : '';
             const match = t.match
                 ? `<div style="font-size: 0.8rem; color: var(--text-secondary);">Ligner: ${formatDate(t.match.date)} ${escapeHtml(t.match.description)}</div>`
                 : '';
@@ -633,8 +637,8 @@ class TransactionsManager {
                         ${t.status === 'new' ? 'checked' : ''} ${t.status === 'reserved' ? 'disabled' : ''}></td>
                     <td style="white-space: nowrap;">${formatDate(t.date)}</td>
                     <td>${escapeHtml(t.description)}${match}</td>
-                    <td style="text-align: right; white-space: nowrap;" class="${amount < 0 ? 'negative' : 'positive'}">${formatCurrency(amount)}</td>
-                    <td>${labels[t.status]}</td>
+                    <td style="text-align: right; white-space: nowrap;" class="${amount < 0 ? 'negative' : 'positive'}">${formatCurrency(amount)}${foreign}</td>
+                    <td>${labels[t.status] || escapeHtml(t.status)}</td>
                 </tr>`;
         }).join('');
 
