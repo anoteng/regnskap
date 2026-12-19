@@ -21,8 +21,8 @@ android {
         applicationId = "eu.privatregnskap.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 67
-        versionName = "2.23.1"
+        versionCode = 68
+        versionName = "2.24.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -71,6 +71,9 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // The Play "what's new" text, shown in the app after an update too: one text, one place
+    sourceSets["main"].assets.srcDir(rootProject.file("../.github/whatsnew"))
 
     packaging {
         resources {

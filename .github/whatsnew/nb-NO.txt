@@ -2,6 +2,6 @@ Nytt: Prosjekter. Sett et valgfritt prosjekt på et bilag, også i posteringskø
 
 Les transaksjoner rett fra mobilbanken med den flytende knappen under Importer med AI. Rader med usikkert beløp merkes «Sjekk beløpet».
 
-Posteringskøen viser bare koblede vedlegg, så Lagre-knappen er nærmere.
+Etter en oppdatering viser appen hva som er nytt.
 
-Rettet: Etter utløpt biometri havnet du på låseskjermen rett etter innlogging.
+Rettet: innlogging etter utløpt biometri, og passkey viser nå hva som gikk galt.

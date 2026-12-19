@@ -83,6 +83,11 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    /** Tell the server why a passkey login stopped on the phone; it never sees that otherwise */
+    fun reportPasskeyError(stage: String, type: String, message: String?) {
+        viewModelScope.launch { authRepository.reportPasskeyError(stage, type, message) }
+    }
+
     fun verifyPasskeyLogin(credentialJson: String) {
         val optionsJson = pendingPasskeyOptionsJson ?: "{}"
         pendingPasskeyOptionsJson = null

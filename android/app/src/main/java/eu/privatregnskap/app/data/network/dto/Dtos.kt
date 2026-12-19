@@ -72,6 +72,14 @@ data class OneOffRequest(
     @Json(name = "is_one_off") val isOneOff: Boolean
 )
 
+@JsonClass(generateAdapter = true)
+data class PasskeyClientErrorRequest(
+    val stage: String,
+    @Json(name = "error_type") val errorType: String,
+    val message: String? = null,
+    @Json(name = "app_version") val appVersion: String? = null
+)
+
 /** A null projectId is left out of the JSON, which the server reads as "no project" */
 @JsonClass(generateAdapter = true)
 data class ProjectRequest(

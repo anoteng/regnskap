@@ -2,6 +2,8 @@ package eu.privatregnskap.app.ui.main
 
 import android.net.Uri
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AttachFile
@@ -77,6 +79,24 @@ fun MainScreen(
             onCreated = {}
         )
         return
+    }
+
+    val whatsNew by mainViewModel.whatsNew.collectAsStateWithLifecycle()
+    whatsNew?.let { text ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { mainViewModel.dismissWhatsNew() },
+            title = { Text("Nytt i versjon ${eu.privatregnskap.app.BuildConfig.VERSION_NAME}") },
+            text = {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())
+                ) { Text(text) }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { mainViewModel.dismissWhatsNew() }) {
+                    Text("OK")
+                }
+            }
+        )
     }
 
     val navController = rememberNavController()

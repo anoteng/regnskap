@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import eu.privatregnskap.app.data.network.dto.PasskeyClientErrorRequest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,6 +19,7 @@ interface AuthRepository {
     suspend fun createBiometricToken(): Result<String>
     suspend fun requestPasswordReset(email: String): Result<Unit>
     suspend fun logout()
+    suspend fun reportPasskeyError(stage: String, type: String, message: String?)
 }
 
 @Singleton
@@ -113,5 +115,18 @@ class AuthRepositoryImpl @Inject constructor(
         }
         tokenRepository.clearTokens()
         ledgerSelectionRepository.clear()
+    }
+
+    override suspend fun reportPasskeyError(stage: String, type: String, message: String?) {
+        runCatching {
+            apiService.reportPasskeyError(
+                PasskeyClientErrorRequest(
+                    stage = stage,
+                    errorType = type.take(120),
+                    message = message?.take(500),
+                    appVersion = "${eu.privatregnskap.app.BuildConfig.VERSION_NAME} (${eu.privatregnskap.app.BuildConfig.VERSION_CODE}), Android ${android.os.Build.VERSION.RELEASE}"
+                )
+            )
+        }
     }
 }

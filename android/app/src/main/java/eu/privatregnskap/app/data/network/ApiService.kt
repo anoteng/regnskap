@@ -2,6 +2,7 @@ package eu.privatregnskap.app.data.network
 
 import eu.privatregnskap.app.data.network.dto.SubscriptionResponse
 import eu.privatregnskap.app.data.network.dto.PushDeviceErrorRequest
+import eu.privatregnskap.app.data.network.dto.PasskeyClientErrorRequest
 import eu.privatregnskap.app.data.network.dto.AccountResponse
 import eu.privatregnskap.app.data.network.dto.ProjectDrilldownEntry
 import eu.privatregnskap.app.data.network.dto.ProjectReportResponse
@@ -95,6 +96,9 @@ interface ApiService {
 
     @POST("auth/passkey/login/begin")
     suspend fun passkeyLoginBegin(@Body body: RequestBody): ResponseBody
+
+    @POST("auth/passkey/client-error")
+    suspend fun reportPasskeyError(@Body request: PasskeyClientErrorRequest): retrofit2.Response<Unit>
 
     @POST("auth/passkey/login/complete")
     suspend fun passkeyLoginComplete(@Body body: RequestBody): TokenResponse

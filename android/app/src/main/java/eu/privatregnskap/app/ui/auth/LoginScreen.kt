@@ -89,16 +89,29 @@ fun LoginScreen(
             scope.launch {
                 try {
                     val credentialManager = CredentialManager.create(context)
+                    // challenge_key is ours, for the server; keep it out of the WebAuthn options
+                    val webauthnJson = org.json.JSONObject(optionsJson)
+                        .apply { remove("challenge_key") }
+                        .toString()
                     val request = GetCredentialRequest(
-                        listOf(GetPublicKeyCredentialOption(requestJson = optionsJson))
+                        listOf(GetPublicKeyCredentialOption(requestJson = webauthnJson))
                     )
                     val result = credentialManager.getCredential(context, request)
                     val credential = result.credential
                     if (credential is PublicKeyCredential) {
                         viewModel.verifyPasskeyLogin(credential.authenticationResponseJson)
+                    } else {
+                        passkeyError = "Fikk ikke en passkey tilbake fra passordtjenesten."
+                        viewModel.reportPasskeyError("result", credential.type, null)
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: GetCredentialException) {
-                    passkeyError = e.message ?: "Passkey-innlogging ble avbrutt"
+                    passkeyError = e.errorMessage?.toString() ?: e.message ?: "Passkey-innlogging ble avbrutt"
+                    viewModel.reportPasskeyError("get", e.type, e.message)
+                } catch (e: Exception) {
+                    passkeyError = "Passkey-innlogging feilet: ${e.javaClass.simpleName}"
+                    viewModel.reportPasskeyError("get", e.javaClass.name, e.message)
                 }
             }
         }
@@ -204,6 +217,15 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = (loginState as UiState.Error).message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        val passkeyOptionsError = (passkeyOptionsState as? UiState.Error)?.message
+        if (passkeyOptionsError != null && passkeyError == null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = passkeyOptionsError,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )

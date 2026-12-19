@@ -1,9 +1,11 @@
 import base64
+import logging
 import json
 import secrets
 from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from webauthn import (
     generate_registration_options,
@@ -34,6 +36,7 @@ from ..schemas import (
 )
 from ..auth import get_current_user, create_access_token, create_refresh_token
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth/passkey", tags=["passkey"])
 settings = get_settings()
 
@@ -389,3 +392,34 @@ async def rename_credential(
     db.commit()
 
     return WebAuthnCredentialSchema.model_validate(credential)
+
+
+class PasskeyClientError(BaseModel):
+    """What the app saw when a passkey login stopped on the phone"""
+    stage: str = Field(..., max_length=40)
+    error_type: str = Field(..., max_length=120)
+    message: Optional[str] = Field(None, max_length=500)
+    app_version: Optional[str] = Field(None, max_length=40)
+
+
+_client_error_log: list = []
+
+
+@router.post("/client-error", status_code=204)
+def report_client_error(report: PasskeyClientError):
+    """Log why a passkey login failed on a device, which the server never sees.
+
+    No login needed, since the user is not logged in yet. Only a short
+    technical text goes to the log, and at most 30 reports per minute.
+    """
+    now = datetime.utcnow().timestamp()
+    while _client_error_log and now - _client_error_log[0] > 60:
+        _client_error_log.pop(0)
+    if len(_client_error_log) >= 30:
+        return
+    _client_error_log.append(now)
+    clean = lambda s: (s or "").replace("\n", " ").replace("\r", " ")[:500]
+    logger.warning(
+        "Passkey client error: stage=%s type=%s version=%s message=%s",
+        clean(report.stage), clean(report.error_type), clean(report.app_version), clean(report.message),
+    )
