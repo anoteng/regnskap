@@ -6,6 +6,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.privatregnskap.app.data.network.dto.BudgetDrilldownEntry
 import eu.privatregnskap.app.data.network.dto.BudgetReportResponse
 import eu.privatregnskap.app.data.network.dto.BudgetResponse
+import eu.privatregnskap.app.data.network.dto.ProjectDrilldownEntry
+import eu.privatregnskap.app.data.network.dto.ProjectReportResponse
 import eu.privatregnskap.app.data.repository.BudgetRepository
 import eu.privatregnskap.app.data.repository.LedgerSelectionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +43,13 @@ class BudgetViewModel @Inject constructor(
     private val _drilldown = MutableStateFlow<List<BudgetDrilldownEntry>?>(null)
     val drilldown: StateFlow<List<BudgetDrilldownEntry>?> = _drilldown.asStateFlow()
 
+    // Null until loaded; a ledger without projects gets no project report entry
+    private val _projectReport = MutableStateFlow<ProjectReportResponse?>(null)
+    val projectReport: StateFlow<ProjectReportResponse?> = _projectReport.asStateFlow()
+
+    private val _projectDrilldown = MutableStateFlow<List<ProjectDrilldownEntry>?>(null)
+    val projectDrilldown: StateFlow<List<ProjectDrilldownEntry>?> = _projectDrilldown.asStateFlow()
+
     private var currentLedgerId: Int? = null
 
     init {
@@ -52,6 +61,7 @@ class BudgetViewModel @Inject constructor(
                 currentLedgerId = id
                 clearReport()
                 loadBudgets()
+                loadProjectReport()
             }
         }
     }
@@ -92,5 +102,25 @@ class BudgetViewModel @Inject constructor(
 
     fun clearDrilldown() {
         _drilldown.value = null
+    }
+
+    fun loadProjectReport() {
+        viewModelScope.launch {
+            _projectReport.value = null
+            budgetRepository.getProjectReport(currentLedgerId).onSuccess { _projectReport.value = it }
+        }
+    }
+
+    fun loadProjectDrilldown(projectId: Int, accountId: Int?) {
+        viewModelScope.launch {
+            _projectDrilldown.value = null
+            budgetRepository.getProjectDrilldown(currentLedgerId, projectId, accountId).onSuccess {
+                _projectDrilldown.value = it
+            }
+        }
+    }
+
+    fun clearProjectDrilldown() {
+        _projectDrilldown.value = null
     }
 }

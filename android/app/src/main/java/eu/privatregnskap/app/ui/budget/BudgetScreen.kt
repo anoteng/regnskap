@@ -67,6 +67,10 @@ fun BudgetScreen(innerPadding: PaddingValues) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val reportState by viewModel.reportState.collectAsStateWithLifecycle()
     val drilldown by viewModel.drilldown.collectAsStateWithLifecycle()
+    val projectReport by viewModel.projectReport.collectAsStateWithLifecycle()
+    val projectDrilldown by viewModel.projectDrilldown.collectAsStateWithLifecycle()
+    var showProjects by rememberSaveable { mutableStateOf(false) }
+    val hasProjects = projectReport?.projects?.isNotEmpty() == true
 
     var selectedBudget by rememberSaveable { mutableStateOf<BudgetResponse?>(null) }
     // null = year total, 1-12 = specific month
@@ -87,7 +91,20 @@ fun BudgetScreen(innerPadding: PaddingValues) {
         viewModel.clearReport()
     }
 
-    if (selectedBudget == null) {
+    BackHandler(enabled = showProjects && selectedBudget == null) {
+        showProjects = false
+    }
+
+    if (showProjects && selectedBudget == null) {
+        ProjectReportScreen(
+            innerPadding = innerPadding,
+            report = projectReport,
+            drilldown = projectDrilldown,
+            onBack = { showProjects = false },
+            onDrilldown = viewModel::loadProjectDrilldown,
+            onDrilldownDismiss = viewModel::clearProjectDrilldown
+        )
+    } else if (selectedBudget == null) {
         // ── Budget list ──────────────────────────────────────────────────────
         Scaffold(
             topBar = { TopAppBar(title = { Text("Budsjett") }) }
@@ -107,12 +124,23 @@ fun BudgetScreen(innerPadding: PaddingValues) {
                     contentAlignment = Alignment.Center
                 ) { Text(uiState.error!!, color = MaterialTheme.colorScheme.error) }
 
-                uiState.budgets.isEmpty() -> Box(
+                uiState.budgets.isEmpty() && !hasProjects -> Box(
                     Modifier.fillMaxSize().padding(combinedPadding),
                     contentAlignment = Alignment.Center
                 ) { Text("Ingen budsjetter", color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
                 else -> LazyColumn(contentPadding = combinedPadding) {
+                    if (hasProjects) {
+                        item {
+                            ProjectReportEntry(
+                                count = projectReport?.projects?.size ?: 0,
+                                onClick = {
+                                    showProjects = true
+                                    viewModel.loadProjectReport()
+                                }
+                            )
+                        }
+                    }
                     items(uiState.budgets) { budget ->
                         BudgetCard(budget = budget, onClick = {
                             selectedBudget = budget
@@ -243,6 +271,26 @@ private fun List<BudgetReportLine>.budgetSum(month: Int?): Double =
 private fun List<BudgetReportLine>.actualSum(month: Int?): Double =
     if (month == null) sumOf { it.totalActual }
     else sumOf { it.months.firstOrNull { m -> m.month == month }?.actual ?: 0.0 }
+
+@Composable
+private fun ProjectReportEntry(count: Int, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Prosjektregnskap", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (count == 1) "1 prosjekt, kostnader per konto" else "$count prosjekter, kostnader per konto",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        }
+    }
+}
 
 @Composable
 private fun BudgetCard(budget: BudgetResponse, onClick: () -> Unit) {

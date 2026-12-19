@@ -9,6 +9,7 @@ import eu.privatregnskap.app.data.network.dto.AttachmentResponse
 import eu.privatregnskap.app.data.network.dto.ChainRequest
 import eu.privatregnskap.app.data.network.dto.ChainSuggestionDto
 import eu.privatregnskap.app.data.network.dto.JournalEntryResponse
+import eu.privatregnskap.app.data.network.dto.ProjectResponse
 import eu.privatregnskap.app.data.network.dto.TransactionResponse
 import eu.privatregnskap.app.data.network.dto.UpdateTransactionRequest
 import eu.privatregnskap.app.BuildConfig
@@ -16,6 +17,7 @@ import eu.privatregnskap.app.data.repository.AttachmentRepository
 import eu.privatregnskap.app.data.repository.LedgerSelectionRepository
 import eu.privatregnskap.app.data.repository.PostingQueueRepository
 import eu.privatregnskap.app.data.repository.TokenRepository
+import eu.privatregnskap.app.data.repository.TransactionRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +39,7 @@ class PostingQueueViewModel @Inject constructor(
     private val repository: PostingQueueRepository,
     private val ledgerSelection: LedgerSelectionRepository,
     private val attachmentRepository: AttachmentRepository,
+    private val transactionRepository: TransactionRepository,
     private val tokenRepository: TokenRepository
 ) : ViewModel() {
 
@@ -52,9 +55,9 @@ class PostingQueueViewModel @Inject constructor(
     private val _transactionAttachments = MutableStateFlow<List<AttachmentResponse>>(emptyList())
     val transactionAttachments: StateFlow<List<AttachmentResponse>> = _transactionAttachments.asStateFlow()
 
-    // Pending receipts shown as suggestions when no receipt is matched yet
-    private val _attachmentSuggestions = MutableStateFlow<List<AttachmentResponse>>(emptyList())
-    val attachmentSuggestions: StateFlow<List<AttachmentResponse>> = _attachmentSuggestions.asStateFlow()
+    // Empty for most ledgers, and then the project field is not shown
+    private val _projects = MutableStateFlow<List<ProjectResponse>>(emptyList())
+    val projects: StateFlow<List<ProjectResponse>> = _projects.asStateFlow()
 
     private val _message = MutableSharedFlow<String>()
     val message = _message.asSharedFlow()
@@ -99,6 +102,9 @@ class PostingQueueViewModel @Inject constructor(
             // Load accounts and chain suggestions in background
             launch {
                 repository.getAccounts(lid).onSuccess { _accounts.value = it }
+            }
+            launch {
+                transactionRepository.getProjects(lid).onSuccess { _projects.value = it }
             }
             launch {
                 repository.getChainSuggestions(lid).onSuccess {
@@ -151,10 +157,20 @@ class PostingQueueViewModel @Inject constructor(
         }
     }
 
-    fun updateTransaction(id: Int, request: UpdateTransactionRequest) {
+    /** projectId is saved separately, and only when it changed from originalProjectId */
+    fun updateTransaction(
+        id: Int,
+        request: UpdateTransactionRequest,
+        projectId: Int? = null,
+        originalProjectId: Int? = null
+    ) {
         viewModelScope.launch {
             repository.updateTransaction(currentLedgerId, id, request).fold(
                 onSuccess = {
+                    if (projectId != originalProjectId) {
+                        transactionRepository.setProject(id, projectId, currentLedgerId)
+                            .onFailure { e -> _message.emit("Prosjektet ble ikke lagret: ${e.message}") }
+                    }
                     _message.emit("Transaksjon oppdatert")
                     loadAll()
                 },
@@ -172,21 +188,13 @@ class PostingQueueViewModel @Inject constructor(
     fun loadTransactionAttachments(transactionId: Int) {
         viewModelScope.launch {
             _transactionAttachments.value = emptyList()
-            _attachmentSuggestions.value = emptyList()
             attachmentRepository.getAttachments(currentLedgerId, transactionId = transactionId)
-                .onSuccess { matched ->
-                    _transactionAttachments.value = matched
-                    if (matched.isEmpty()) {
-                        attachmentRepository.getAttachments(currentLedgerId, status = "PENDING")
-                            .onSuccess { _attachmentSuggestions.value = it }
-                    }
-                }
+                .onSuccess { _transactionAttachments.value = it }
         }
     }
 
     fun clearTransactionAttachments() {
         _transactionAttachments.value = emptyList()
-        _attachmentSuggestions.value = emptyList()
     }
 
     fun chainTransactions(primaryId: Int, secondaryId: Int, autoPost: Boolean) {

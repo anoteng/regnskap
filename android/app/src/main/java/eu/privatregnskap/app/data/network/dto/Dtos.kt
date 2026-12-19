@@ -89,6 +89,56 @@ data class ProjectResponse(
     @Json(name = "is_closed") val isClosed: Boolean = false
 )
 
+// Project report: the server sends Decimal amounts as strings
+@JsonClass(generateAdapter = true)
+data class ProjectReportAccount(
+    @Json(name = "account_id") val accountId: Int? = null,
+    @Json(name = "account_number") val accountNumber: String,
+    @Json(name = "account_name") val accountName: String,
+    val amount: String
+)
+
+@JsonClass(generateAdapter = true)
+data class ProjectReportLine(
+    val id: Int,
+    val name: String,
+    @Json(name = "project_type_id") val projectTypeId: Int,
+    @Json(name = "project_type_name") val projectTypeName: String,
+    @Json(name = "start_date") val startDate: String? = null,
+    @Json(name = "end_date") val endDate: String? = null,
+    @Json(name = "is_closed") val isClosed: Boolean = false,
+    @Json(name = "total_expense") val totalExpense: String,
+    val days: Int? = null,
+    @Json(name = "per_day") val perDay: String? = null,
+    val accounts: List<ProjectReportAccount> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class ProjectTypeYear(
+    @Json(name = "project_type_id") val projectTypeId: Int,
+    @Json(name = "project_type_name") val projectTypeName: String,
+    val year: Int,
+    @Json(name = "total_expense") val totalExpense: String,
+    @Json(name = "project_count") val projectCount: Int
+)
+
+@JsonClass(generateAdapter = true)
+data class ProjectReportResponse(
+    val projects: List<ProjectReportLine> = emptyList(),
+    @Json(name = "by_type_year") val byTypeYear: List<ProjectTypeYear> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class ProjectDrilldownEntry(
+    val id: Int,
+    val date: String,
+    val description: String,
+    @Json(name = "project_name") val projectName: String? = null,
+    @Json(name = "account_number") val accountNumber: String,
+    @Json(name = "account_name") val accountName: String,
+    val amount: Double
+)
+
 @JsonClass(generateAdapter = true)
 data class BiometricTokenResponse(
     @Json(name = "refresh_token") val refreshToken: String
@@ -563,7 +613,7 @@ data class AiImportMatch(
     val description: String
 )
 
-/** One row the model read. status: new, duplicate, possible or reserved. */
+/** One row the model read. status: new, duplicate, possible, reserved or check. */
 @JsonClass(generateAdapter = true)
 data class AiImportRow(
     val date: String,
@@ -571,7 +621,9 @@ data class AiImportRow(
     val amount: String,
     val direction: String,
     val status: String,
-    val match: AiImportMatch? = null
+    val match: AiImportMatch? = null,
+    // The amount in the row's own currency, e.g. "70.40 EUR", when it showed one
+    @Json(name = "foreign_amount") val foreignAmount: String? = null
 )
 
 @JsonClass(generateAdapter = true)

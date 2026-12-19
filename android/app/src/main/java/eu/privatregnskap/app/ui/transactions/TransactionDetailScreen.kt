@@ -165,11 +165,6 @@ private fun ProjectCard(
     error: String?,
     onSelect: (Int?) -> Unit
 ) {
-    // Closed projects stay out of the list, except the one already chosen
-    val choices = projects.filter { !it.isClosed || it.id == selectedId }
-    val selected = projects.firstOrNull { it.id == selectedId }
-    var expanded by remember { mutableStateOf(false) }
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -185,51 +180,69 @@ private fun ProjectCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
-            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-                OutlinedTextField(
-                    value = selected?.name ?: "Ingen",
-                    onValueChange = {},
-                    readOnly = true,
-                    singleLine = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                    modifier = Modifier
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth()
-                )
-                ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Ingen") },
-                        onClick = {
-                            expanded = false
-                            onSelect(null)
-                        }
-                    )
-                    choices.forEach { project ->
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(project.name)
-                                    Text(
-                                        text = project.projectTypeName,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            },
-                            onClick = {
-                                expanded = false
-                                onSelect(project.id)
-                            }
-                        )
-                    }
-                }
-            }
+            ProjectDropdown(projects = projects, selectedId = selectedId, onSelect = onSelect)
             error?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+/** The project choice, shared by the voucher view and the edit sheet in the posting queue */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ProjectDropdown(
+    projects: List<ProjectResponse>,
+    selectedId: Int?,
+    label: String? = null,
+    onSelect: (Int?) -> Unit
+) {
+    // Closed projects stay out of the list, except the one already chosen
+    val choices = projects.filter { !it.isClosed || it.id == selectedId }
+    val selected = projects.firstOrNull { it.id == selectedId }
+    var expanded by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = selected?.name ?: "Ingen",
+            onValueChange = {},
+            label = label?.let { text -> { Text(text) } },
+            readOnly = true,
+            singleLine = true,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .fillMaxWidth()
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("Ingen") },
+                onClick = {
+                    expanded = false
+                    onSelect(null)
+                }
+            )
+            choices.forEach { project ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(project.name)
+                            Text(
+                                text = project.projectTypeName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(project.id)
+                    }
                 )
             }
         }

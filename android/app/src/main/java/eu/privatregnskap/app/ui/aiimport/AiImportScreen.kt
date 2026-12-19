@@ -358,7 +358,8 @@ private fun ReviewStep(state: AiImportUiState, viewModel: AiImportViewModel) {
                     )
                     Text(
                         text = "${tally("new")} nye, ${tally("possible")} mulige duplikater, " +
-                            "${tally("duplicate")} finnes allerede, ${tally("reserved")} reserverte. " +
+                            "${tally("duplicate")} finnes allerede, ${tally("reserved")} reserverte" +
+                            (if (tally("check") > 0) ", ${tally("check")} må sjekkes. " else ". ") +
                             "Minus er penger ut, pluss er penger inn.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -450,6 +451,13 @@ private fun RowItem(row: AiImportRow, checked: Boolean, onToggle: () -> Unit) {
                 color = if (reserved) MaterialTheme.colorScheme.onSurfaceVariant
                 else MaterialTheme.colorScheme.onSurface
             )
+            row.foreignAmount?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             StatusBadge(row.status)
         }
     }
@@ -462,6 +470,7 @@ private fun StatusBadge(status: String) {
         "possible" -> "Mulig duplikat" to MaterialTheme.colorScheme.tertiaryContainer
         "duplicate" -> "Finnes" to MaterialTheme.colorScheme.surfaceVariant
         "reserved" -> "Reservert" to MaterialTheme.colorScheme.surfaceVariant
+        "check" -> "Sjekk beløpet" to MaterialTheme.colorScheme.errorContainer
         else -> status to Color.Transparent
     }
     Surface(shape = MaterialTheme.shapes.extraSmall, color = color) {

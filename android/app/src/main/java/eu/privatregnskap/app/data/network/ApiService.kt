@@ -3,6 +3,8 @@ package eu.privatregnskap.app.data.network
 import eu.privatregnskap.app.data.network.dto.SubscriptionResponse
 import eu.privatregnskap.app.data.network.dto.PushDeviceErrorRequest
 import eu.privatregnskap.app.data.network.dto.AccountResponse
+import eu.privatregnskap.app.data.network.dto.ProjectDrilldownEntry
+import eu.privatregnskap.app.data.network.dto.ProjectReportResponse
 import eu.privatregnskap.app.data.network.dto.MarketValueCommitRequest
 import eu.privatregnskap.app.data.network.dto.MarketValueCommitResponse
 import eu.privatregnskap.app.data.network.dto.MarketValuePreviewResponse
@@ -174,6 +176,18 @@ interface ApiService {
     suspend fun getProjects(
         @Header("X-Ledger-ID") ledgerId: Int? = null
     ): List<ProjectResponse>
+
+    @GET("projects/report")
+    suspend fun getProjectReport(
+        @Header("X-Ledger-ID") ledgerId: Int? = null
+    ): ProjectReportResponse
+
+    @GET("projects/drilldown")
+    suspend fun getProjectDrilldown(
+        @Header("X-Ledger-ID") ledgerId: Int? = null,
+        @Query("project_id") projectId: Int,
+        @Query("account_id") accountId: Int? = null
+    ): List<ProjectDrilldownEntry>
 
     @DELETE("transactions/{id}")
     suspend fun deleteTransaction(

@@ -292,7 +292,7 @@ fun PostingQueueScreen(
 
     // Edit bottom sheet
     val transactionAttachments by viewModel.transactionAttachments.collectAsStateWithLifecycle()
-    val attachmentSuggestions by viewModel.attachmentSuggestions.collectAsStateWithLifecycle()
+    val projects by viewModel.projects.collectAsStateWithLifecycle()
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
 
     editingTransaction?.let { transaction ->
@@ -309,11 +309,11 @@ fun PostingQueueScreen(
             postingSuggestions = uiState.postingSuggestions[transaction.id.toString()] ?: emptyList(),
             otherTransactions = uiState.transactions.filter { it.id != transaction.id },
             attachments = transactionAttachments,
-            attachmentSuggestions = attachmentSuggestions,
+            projects = projects,
             attachmentImageUrl = viewModel::attachmentImageUrl,
             onDismiss = { editingTransaction = null; viewModel.clearTransactionAttachments() },
-            onSave = { request ->
-                viewModel.updateTransaction(transaction.id, request)
+            onSave = { request, projectId ->
+                viewModel.updateTransaction(transaction.id, request, projectId, transaction.projectId)
                 editingTransaction = null
             },
             onChain = { primaryId, secondaryId, autoPost ->
@@ -500,16 +500,17 @@ private fun EditTransactionSheet(
     postingSuggestions: List<PostingSuggestionDto>,
     otherTransactions: List<TransactionResponse>,
     attachments: List<eu.privatregnskap.app.data.network.dto.AttachmentResponse>,
-    attachmentSuggestions: List<eu.privatregnskap.app.data.network.dto.AttachmentResponse>,
+    projects: List<eu.privatregnskap.app.data.network.dto.ProjectResponse>,
     attachmentImageUrl: (Int) -> String,
     onDismiss: () -> Unit,
-    onSave: (UpdateTransactionRequest) -> Unit,
+    onSave: (UpdateTransactionRequest, Int?) -> Unit,
     onChain: (primaryId: Int, secondaryId: Int, autoPost: Boolean) -> Unit,
     onImageTap: (String) -> Unit
 ) {
     var date by remember { mutableStateOf(transaction.transactionDate) }
     var description by remember { mutableStateOf(transaction.description) }
     var reference by remember { mutableStateOf(transaction.reference ?: "") }
+    var projectId by remember { mutableStateOf(transaction.projectId) }
 
     val entries = remember {
         mutableStateListOf(*transaction.journalEntries.map { entry ->
@@ -573,6 +574,15 @@ private fun EditTransactionSheet(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
+            if (projects.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                eu.privatregnskap.app.ui.transactions.ProjectDropdown(
+                    projects = projects,
+                    selectedId = projectId,
+                    label = "Prosjekt (valgfritt)",
+                    onSelect = { projectId = it }
+                )
+            }
             Spacer(Modifier.height(16.dp))
 
             Text("Posteringer", style = MaterialTheme.typography.titleMedium)
@@ -714,18 +724,12 @@ private fun EditTransactionSheet(
                 Text("Legg til postering")
             }
 
-            // Attachments section — matched first, then suggestions if nothing matched
-            val displayAttachments = attachments
-            val displaySuggestions = if (attachments.isEmpty()) attachmentSuggestions else emptyList()
-
-            if (displayAttachments.isNotEmpty() || displaySuggestions.isNotEmpty()) {
+            // Only the receipts already matched; matching itself happens from the receipt side
+            if (attachments.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    if (displayAttachments.isNotEmpty()) "Vedlegg" else "Mulige vedlegg",
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Text("Vedlegg", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
-                (displayAttachments + displaySuggestions).forEach { att ->
+                attachments.forEach { att ->
                     val isPdf = att.mimeType == "application/pdf"
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -881,7 +885,8 @@ private fun EditTransactionSheet(
                                             )
                                         }
                                     }
-                                )
+                                ),
+                                projectId
                             )
                         }
                     },

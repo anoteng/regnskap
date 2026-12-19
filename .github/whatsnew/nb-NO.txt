@@ -1,5 +1,5 @@
-Nytt: Prosjekter. Sett et valgfritt prosjekt på et bilag, for eksempel en ferie, og følg hva den kostet på tvers av kontoene. Prosjekter opprettes på nettsiden under Rapporter.
+Nytt: Prosjekter. Sett et valgfritt prosjekt på et bilag, også når du redigerer i posteringskøen, og se prosjektregnskapet under Budsjett.
 
-Les transaksjoner rett fra mobilbanken: velg «Les fra skjermen» under Importer med AI og trykk på den flytende knappen for hvert bilde. Bildene lagres ikke.
+Les transaksjoner rett fra mobilbanken: velg «Les fra skjermen» under Importer med AI og trykk på den flytende knappen. Rader med usikkert beløp merkes «Sjekk beløpet».
 
-Banksynk fra telefonen kjører også når du åpner appen, og feil vises på bankkoblingen.
+Redigering i posteringskøen viser bare vedlegg som allerede er koblet, så Lagre-knappen er nærmere.
