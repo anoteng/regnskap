@@ -1,7 +1,7 @@
-Nytt: Prosjekter. Sett et valgfritt prosjekt på et bilag, også når du redigerer i posteringskøen, og se prosjektregnskapet under Budsjett.
+Nytt: Prosjekter. Sett et valgfritt prosjekt på et bilag, også i posteringskøen, og se prosjektregnskapet under Budsjett.
 
-Les transaksjoner rett fra mobilbanken: velg «Les fra skjermen» under Importer med AI og trykk på den flytende knappen. Rader med usikkert beløp merkes «Sjekk beløpet».
+Les transaksjoner rett fra mobilbanken med den flytende knappen under Importer med AI. Rader med usikkert beløp merkes «Sjekk beløpet».
 
-Redigering i posteringskøen viser bare vedlegg som allerede er koblet, så Lagre-knappen er nærmere.
+Posteringskøen viser bare koblede vedlegg, så Lagre-knappen er nærmere.
 
-Rettet: Etter at biometrisk innlogging var utløpt, havnet du på låseskjermen igjen rett etter innlogging.
+Rettet: Etter utløpt biometri havnet du på låseskjermen rett etter innlogging.
