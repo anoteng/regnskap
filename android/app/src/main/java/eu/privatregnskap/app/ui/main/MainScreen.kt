@@ -231,6 +231,7 @@ fun MainScreen(
             composable(Tab.Profile.route) {
                 ProfileScreen(
                     onLogout = onLogout,
+                    innerPadding = padding,
                     onCreateLedger = { navController.navigate(NEW_LEDGER_ROUTE) { launchSingleTop = true } },
                     onOpenBankSync = { navController.navigate(BANK_SYNC_ROUTE) { launchSingleTop = true } }
                 )

@@ -4,4 +4,4 @@ Les transaksjoner rett fra mobilbanken med den flytende knappen under Importer m
 
 Etter en oppdatering viser appen hva som er nytt.
 
-Rettet: innlogging etter utløpt biometri, og passkey viser nå hva som gikk galt.
+Rettet: innlogging etter utløpt biometri, Logg ut skjult bak menyen, og passkey viser nå hva som gikk galt.
