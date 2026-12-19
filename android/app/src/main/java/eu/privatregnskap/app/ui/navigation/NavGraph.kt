@@ -45,11 +45,16 @@ fun PrivatregnskapNavGraph(initialFileUri: Uri? = null) {
         }
     }
 
-    // Navigate to lock screen when app is locked and user is logged in
+    // Navigate to lock screen when app is locked and user is logged in.
+    // Never from the login screens: the token is stored before login finishes
+    // (it still fetches the user), so isLoggedIn turns true while the app is
+    // still locked, and the user who just typed a password would land on the
+    // lock screen. Login unlocks the app itself.
     LaunchedEffect(isLoggedIn, isLocked) {
         if (isLoggedIn && isLocked) {
             val currentRoute = rootNavController.currentDestination?.route
-            if (currentRoute != null && currentRoute != Screen.Lock.route) {
+            if (currentRoute != null && currentRoute != Screen.Lock.route &&
+                currentRoute != Screen.Login.route && currentRoute != Screen.ForgotPassword.route) {
                 rootNavController.navigate(Screen.Lock.route)
             }
         }

@@ -162,6 +162,8 @@ class AuthViewModel @Inject constructor(
     }
 
     fun logout() {
+        // A logged-out app has nothing to lock; a lock left on would catch the next login
+        appLockManager.unlock()
         viewModelScope.launch { authRepository.logout() }
     }
 

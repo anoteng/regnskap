@@ -3,3 +3,5 @@ Nytt: Prosjekter. Sett et valgfritt prosjekt på et bilag, også når du rediger
 Les transaksjoner rett fra mobilbanken: velg «Les fra skjermen» under Importer med AI og trykk på den flytende knappen. Rader med usikkert beløp merkes «Sjekk beløpet».
 
 Redigering i posteringskøen viser bare vedlegg som allerede er koblet, så Lagre-knappen er nærmere.
+
+Rettet: Etter at biometrisk innlogging var utløpt, havnet du på låseskjermen igjen rett etter innlogging.
