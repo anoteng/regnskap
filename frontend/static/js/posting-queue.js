@@ -1,6 +1,6 @@
-import api from './api.js?v=42';
-import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect } from './projects.js?v=42';
-import { showModal, closeModal, showError, showSuccess } from './utils.js?v=42';
+import api from './api.js?v=43';
+import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect } from './projects.js?v=43';
+import { showModal, closeModal, showError, showSuccess } from './utils.js?v=43';
 
 class PostingQueueManager {
     constructor() {

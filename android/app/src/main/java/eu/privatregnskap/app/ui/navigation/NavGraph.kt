@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -31,7 +32,12 @@ fun PrivatregnskapNavGraph(initialFileUri: Uri? = null) {
     val isLoggedIn by authViewModel.isLoggedIn.collectAsStateWithLifecycle(initialValue = false)
     val isLocked by appLockViewModel.isLocked.collectAsStateWithLifecycle()
 
-    val startDestination = if (isLoggedIn) Screen.Main.route else Screen.Login.route
+    // Fixed at first composition. Derived from isLoggedIn it flipped to Main the
+    // moment login stored the token, NavHost rebuilt its graph, and the login
+    // screen went away with the biometric offer still open on it.
+    val startDestination = remember {
+        if (authViewModel.isLoggedInNow()) Screen.Main.route else Screen.Login.route
+    }
 
     // Navigate to login whenever the session expires or user logs out
     LaunchedEffect(isLoggedIn) {

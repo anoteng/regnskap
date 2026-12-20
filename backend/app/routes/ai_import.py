@@ -125,8 +125,11 @@ without a booking date where booked rows have one. Otherwise false.
   Screenshots often mark it by look alone, and each bank in its own way: a hatched or \
 diagonally striped background (DNB), a greyed-out or faded row, italic text, a clock icon. \
 A row that looks different from the booked rows around it in one of these ways is reserved \
-even when no label says so; when in doubt, call it reserved, since the bank will send it \
-again once it is booked.
+even when no label says so.
+  A plain, evenly lighter or darker background with no stripes is not a reserved marker: \
+it is the row the user last tapped, or a row the app highlights. Discounts, cashback and \
+refunds ("Rabatt", "Cashback", "Retur") are booked rows like any other. Call a row \
+reserved only on a label, a heading or a pattern named above, not on a colour alone.
 
 When a row shows an amount in a foreign currency and also in NOK, "amount" is always the \
 NOK amount and the foreign one goes in "foreign_amount". The NOK amount often has no \

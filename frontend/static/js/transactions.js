@@ -1,6 +1,6 @@
-import api from './api.js?v=42';
-import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect, showProjectPicker } from './projects.js?v=42';
-import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=42';
+import api from './api.js?v=43';
+import { loadProjects, projectBadge, projectSelectGroup, readProjectSelect, showProjectPicker } from './projects.js?v=43';
+import { formatCurrency, formatDate, showModal, closeModal, showError, showSuccess } from './utils.js?v=43';
 
 function escapeHtml(text) {
     const div = document.createElement('div');
@@ -634,7 +634,7 @@ class TransactionsManager {
             return `
                 <tr style="${t.status === 'reserved' ? 'opacity: 0.5;' : ''}">
                     <td><input type="checkbox" class="ai-import-keep" data-index="${i}"
-                        ${t.status === 'new' ? 'checked' : ''} ${t.status === 'reserved' ? 'disabled' : ''}></td>
+                        ${t.status === 'new' ? 'checked' : ''}></td>
                     <td style="white-space: nowrap;">${formatDate(t.date)}</td>
                     <td>${escapeHtml(t.description)}${match}</td>
                     <td style="text-align: right; white-space: nowrap;" class="${amount < 0 ? 'negative' : 'positive'}">${formatCurrency(amount)}${foreign}</td>

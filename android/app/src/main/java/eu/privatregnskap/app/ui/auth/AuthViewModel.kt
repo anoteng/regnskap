@@ -30,6 +30,7 @@ class AuthViewModel @Inject constructor(
 ) : ViewModel() {
 
     val isLoggedIn = authRepository.isLoggedIn
+    fun isLoggedInNow() = tokenRepository.isLoggedIn()
 
     // Only used for Loading/Error display — never emits Success
     private val _loginState = MutableStateFlow<UiState<Unit>>(UiState.Idle)

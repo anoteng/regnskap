@@ -172,17 +172,26 @@ fun AiImportScreen(
             }
 
             if (state.isLoading) {
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                // On a card of its own: over the form the text ran into the text behind it
+                Surface(
+                    modifier = Modifier.align(Alignment.Center).padding(32.dp),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp,
+                    shadowElevation = 6.dp
                 ) {
-                    CircularProgressIndicator()
-                    if (state.step == AiImportStep.INPUT) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            "Tolker, dette kan ta et halvt minutt",
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                    Column(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        CircularProgressIndicator()
+                        if (state.step == AiImportStep.INPUT) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                "Tolker, dette kan ta et halvt minutt",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
             }
@@ -416,11 +425,11 @@ private fun RowItem(row: AiImportRow, checked: Boolean, onToggle: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !reserved, onClick = onToggle)
+            .clickable(onClick = onToggle)
             .padding(end = 16.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(checked = checked, onCheckedChange = { onToggle() }, enabled = !reserved)
+        Checkbox(checked = checked, onCheckedChange = { onToggle() })
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = row.description,

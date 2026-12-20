@@ -1,16 +1,16 @@
-import auth from './auth.js?v=42';
-import api from './api.js?v=42';
-import ledgerManager from './ledgers.js?v=42';
-import transactionsManager from './transactions.js?v=42';
-import bankAccountsManager from './bank-accounts.js?v=42';
-import postingQueueManager from './posting-queue.js?v=42';
-import receiptsManager from './receipts.js?v=42';
-import reportsManager from './reports.js?v=42';
-import bankConnectionsManager from './bank-connections.js?v=42';
-import adminManager from './admin.js?v=42';
-import settlementManager from './settlement.js?v=42';
-import fireManager from './fire.js?v=42';
-import { formatCurrency, formatDate, getTodayDate, getFirstDayOfMonth, getLastDayOfMonth, showModal, closeModal, showError, showSuccess } from './utils.js?v=42';
+import auth from './auth.js?v=43';
+import api from './api.js?v=43';
+import ledgerManager from './ledgers.js?v=43';
+import transactionsManager from './transactions.js?v=43';
+import bankAccountsManager from './bank-accounts.js?v=43';
+import postingQueueManager from './posting-queue.js?v=43';
+import receiptsManager from './receipts.js?v=43';
+import reportsManager from './reports.js?v=43';
+import bankConnectionsManager from './bank-connections.js?v=43';
+import adminManager from './admin.js?v=43';
+import settlementManager from './settlement.js?v=43';
+import fireManager from './fire.js?v=43';
+import { formatCurrency, formatDate, getTodayDate, getFirstDayOfMonth, getLastDayOfMonth, showModal, closeModal, showError, showSuccess } from './utils.js?v=43';
 
 // Make auth available globally for passkey management
 window.auth = auth;

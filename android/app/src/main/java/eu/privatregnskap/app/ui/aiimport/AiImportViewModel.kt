@@ -149,7 +149,6 @@ class AiImportViewModel @Inject constructor(
 
     fun toggle(index: Int) = _uiState.update {
         val row = it.preview?.transactions?.getOrNull(index) ?: return@update it
-        if (row.status == "reserved") return@update it
         it.copy(chosen = if (index in it.chosen) it.chosen - index else it.chosen + index)
     }
 

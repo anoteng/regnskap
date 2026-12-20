@@ -1,5 +1,5 @@
-import api from './api.js?v=42';
-import { showError, showSuccess, showModal } from './utils.js?v=42';
+import api from './api.js?v=43';
+import { showError, showSuccess, showModal } from './utils.js?v=43';
 
 const escape = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
