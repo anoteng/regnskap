@@ -24,6 +24,7 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import List, Optional
 
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -371,7 +372,9 @@ async def preview(
     try:
         import anthropic
         client = anthropic.Anthropic(api_key=api_key)
-        message = client.messages.create(
+        # The SDK call blocks; off the event loop it no longer stalls every other request
+        message = await run_in_threadpool(
+            client.messages.create,
             model="claude-sonnet-5",
             max_tokens=16000,
             messages=[{

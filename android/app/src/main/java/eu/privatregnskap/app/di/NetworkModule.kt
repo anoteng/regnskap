@@ -50,7 +50,7 @@ object NetworkModule {
         // screenshots; everything else keeps OkHttp's short defaults
         .addInterceptor { chain ->
             val path = chain.request().url.encodedPath
-            if ("/ai-import/" in path || path.endsWith("/extract")) {
+            if ("/ai-import/" in path || "/market-values/" in path || path.endsWith("/extract")) {
                 chain.withReadTimeout(150, TimeUnit.SECONDS)
                     .withWriteTimeout(60, TimeUnit.SECONDS)
                     .proceed(chain.request())

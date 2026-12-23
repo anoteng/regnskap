@@ -1,3 +1,4 @@
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from fastapi.responses import Response
 from sqlalchemy.orm import Session, undefer
@@ -790,7 +791,9 @@ async def extract_receipt_ai(
     try:
         import anthropic
         client = anthropic.Anthropic(api_key=api_key)
-        result = interpret_attachment(
+        # The SDK call blocks; off the event loop it no longer stalls every other request
+        result = await run_in_threadpool(
+            interpret_attachment,
             client, receipt.file_data, mime, account_chart(db, current_ledger.id)
         )
 
