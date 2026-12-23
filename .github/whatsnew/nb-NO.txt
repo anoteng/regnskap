@@ -1,3 +1,3 @@
-Rettet: spørsmålet om å slå på biometrisk innlogging forsvant før du rakk å svare, og Oppdater investeringer fikk tidsavbrudd.
+Rettet: spørsmålet om å slå på biometrisk innlogging forsvant før du rakk å svare, Oppdater investeringer fikk tidsavbrudd, og appen kunne logge deg ut av seg selv ved dårlig nett.
 
 Importer med AI: rader som er merket reservert kan nå hukes av og importeres likevel, og rabatter og cashback tolkes ikke lenger som reservert. Teksten mens tolkingen pågår vises på et eget kort.

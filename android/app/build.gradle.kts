@@ -21,8 +21,8 @@ android {
         applicationId = "eu.privatregnskap.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 71
-        versionName = "2.24.3"
+        versionCode = 72
+        versionName = "2.24.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

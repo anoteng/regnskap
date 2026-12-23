@@ -105,6 +105,9 @@ fun LoginScreen(
                         viewModel.reportPasskeyError("result", credential.type, null)
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
+                    // The screen went away under the passkey sheet; say so, it is
+                    // the one way this flow can end without a trace
+                    viewModel.reportPasskeyError("cancelled", e.javaClass.name, e.message)
                     throw e
                 } catch (e: GetCredentialException) {
                     passkeyError = e.errorMessage?.toString() ?: e.message ?: "Passkey-innlogging ble avbrutt"

@@ -38,23 +38,47 @@ class UnauthorizedInterceptor @Inject constructor(
             return response
         }
 
-        // Attempt refresh
-        val newAccessToken = tryRefresh(refreshToken) ?: run {
-            tokenRepository.clearTokens()
-            return response
+        // One refresh at a time: the app starts several calls at once, and each
+        // got its own 401 and its own refresh. A request that waited here finds
+        // the token the first one fetched and reuses it.
+        val sentToken = originalRequest.header("Authorization")?.removePrefix("Bearer ")
+        val newAccessToken = synchronized(this) {
+            val current = tokenRepository.getAccessToken()
+            if (current != null && current != sentToken) {
+                RefreshResult.Ok(current)
+            } else {
+                tryRefresh(refreshToken)
+            }
         }
 
-        tokenRepository.saveAccessToken(newAccessToken)
+        val token = when (newAccessToken) {
+            is RefreshResult.Ok -> newAccessToken.token
+            // The server said no: the session is over
+            RefreshResult.Rejected -> {
+                tokenRepository.clearTokens()
+                return response
+            }
+            // No network, a timeout or a server error: keep the session and
+            // let the caller see the 401; the next request tries again
+            RefreshResult.Failed -> return response
+        }
+        tokenRepository.saveAccessToken(token)
         response.close()
 
         // Retry original request with new token
         val retryRequest = originalRequest.newBuilder()
-            .header("Authorization", "Bearer $newAccessToken")
+            .header("Authorization", "Bearer $token")
             .build()
         return chain.proceed(retryRequest)
     }
 
-    private fun tryRefresh(refreshToken: String): String? {
+    private sealed interface RefreshResult {
+        data class Ok(val token: String) : RefreshResult
+        object Rejected : RefreshResult
+        object Failed : RefreshResult
+    }
+
+    private fun tryRefresh(refreshToken: String): RefreshResult {
         return try {
             val body = JSONObject().apply { put("refresh_token", refreshToken) }
                 .toString()
@@ -65,13 +89,19 @@ class UnauthorizedInterceptor @Inject constructor(
                 .post(body)
                 .build()
 
-            val resp = refreshClient.newCall(request).execute()
-            if (!resp.isSuccessful) return null
-
-            val json = JSONObject(resp.body?.string() ?: return null)
-            json.optString("access_token").takeIf { it.isNotEmpty() }
+            refreshClient.newCall(request).execute().use { resp ->
+                when {
+                    resp.code == 401 || resp.code == 403 -> RefreshResult.Rejected
+                    !resp.isSuccessful -> RefreshResult.Failed
+                    else -> {
+                        val json = JSONObject(resp.body?.string() ?: return RefreshResult.Failed)
+                        json.optString("access_token").takeIf { it.isNotEmpty() }
+                            ?.let { RefreshResult.Ok(it) } ?: RefreshResult.Failed
+                    }
+                }
+            }
         } catch (e: Exception) {
-            null
+            RefreshResult.Failed
         }
     }
 }

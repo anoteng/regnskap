@@ -29,14 +29,17 @@ fun PrivatregnskapNavGraph(initialFileUri: Uri? = null) {
     val rootNavController = rememberNavController()
     val authViewModel: AuthViewModel = hiltViewModel()
     val appLockViewModel: AppLockViewModel = hiltViewModel()
-    val isLoggedIn by authViewModel.isLoggedIn.collectAsStateWithLifecycle(initialValue = false)
+    // Starts from the stored token, not false: with false the logout effect
+    // below sent a logged-in user from Main to the login screen on every start
+    val loggedInAtStart = remember { authViewModel.isLoggedInNow() }
+    val isLoggedIn by authViewModel.isLoggedIn.collectAsStateWithLifecycle(initialValue = loggedInAtStart)
     val isLocked by appLockViewModel.isLocked.collectAsStateWithLifecycle()
 
     // Fixed at first composition. Derived from isLoggedIn it flipped to Main the
     // moment login stored the token, NavHost rebuilt its graph, and the login
     // screen went away with the biometric offer still open on it.
     val startDestination = remember {
-        if (authViewModel.isLoggedInNow()) Screen.Main.route else Screen.Login.route
+        if (loggedInAtStart) Screen.Main.route else Screen.Login.route
     }
 
     // Navigate to login whenever the session expires or user logs out

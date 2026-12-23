@@ -6,6 +6,7 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status, Header, Query
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from backend.config import get_settings
@@ -65,7 +66,12 @@ def verify_refresh_token(db: Session, raw_token: str) -> Optional[User]:
     # Extend expiry (sliding window)
     db_token.expires_at = datetime.utcnow() + timedelta(days=settings.refresh_token_expire_days)
     db_token.last_used_at = datetime.utcnow()
-    db.commit()
+    try:
+        db.commit()
+    except OperationalError:
+        # A parallel refresh of the same token updated the row first (MariaDB
+        # 1020). It extended the expiry already; the token is still good.
+        db.rollback()
     return user
 
 
